@@ -1,6 +1,7 @@
 #include "../include/course.h"
 #include "../include/types.h"
 #include "../include/registration.h"
+#include "../include/grades.h"
 #include "../include/utils.h"
 
 Course *courseHead = NULL;
@@ -39,12 +40,27 @@ int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode)
         {
             Registration *r = registrationHead;
             int ok = 0;
+            int completed = 0;
             while (r)
             {
-                if (strcmp(r->studentID, studentID) == 0 && strcmp(r->courseCode, p->prereqCode) == 0 &&
-                    (strcmp(r->status, "REGISTERED") == 0 || strcmp(r->status, "COMPLETED") == 0))
-                { ok = 1; break; }
+                if (strcmp(r->studentID, studentID) == 0 &&
+                    strcmp(r->courseCode, p->prereqCode) == 0)
+                {
+                    if (strcmp(r->status, "REGISTERED") == 0)
+                    {
+                        ok = 1;
+                        break;
+                    }
+                    if (strcmp(r->status, "COMPLETED") == 0) completed = 1;
+                }
                 r = r->nxt;
+            }
+            if (!ok)
+            {
+                if (hasGradeRecordForCourse(studentID, p->prereqCode))
+                    ok = hasPassingGrade(studentID, p->prereqCode);
+                else
+                    ok = completed;
             }
             if (!ok) return 0;
         }
@@ -164,9 +180,10 @@ void deleteCourse()
     readToken("Enter Course Code: ", code, 20);
     while (t != NULL && strcmp(t->code, code) != 0) { p = t; t = t->nxt; }
     if (t == NULL) { printError("Course not found."); return; }
-    if (countCourseRegistrations(code) > 0 || countCourseWaitlist(code) > 0)
+    if (countCourseRegistrations(code) > 0 || countCourseWaitlist(code) > 0 ||
+        hasGradesForCourse(code))
     {
-        printError("Cannot delete course with active registrations or waitlist.");
+        printError("Cannot delete course with registrations, waitlist, or grade history.");
         return;
     }
     if (!confirmYesNo("Are you sure you want to delete this course? (Y/N): ")) return;

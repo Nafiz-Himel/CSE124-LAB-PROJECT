@@ -4,6 +4,7 @@
 
 #include "../include/course.h"
 #include "../include/dept_batch_section.h"
+#include "../include/grades.h"
 #include "../include/registration.h"
 #include "../include/section.h"
 #include "../include/types.h"
@@ -27,6 +28,10 @@ static Registration otherStudentRegistration;
 static RegistrationRequest pendingRequest;
 static RegistrationRequest suggestedRequest;
 static RegistrationRequest nextSemesterRequest;
+static GradeRecord prerequisiteGrade;
+static GradeRecord failedAttempt;
+static GradeRecord retakeAttempt;
+static GradeRecord targetAttempt;
 
 Student *findStudentByID(const char *studentID)
 {
@@ -120,6 +125,16 @@ int main(void)
     strcpy(prerequisiteRegistration.status, "COMPLETED");
     assert(validateRegistrationEligibility("S001", "TGT101", "71_A", 0, 0,
                                            error, sizeof(error)));
+    strcpy(prerequisiteGrade.studentID, "S001");
+    strcpy(prerequisiteGrade.courseCode, "PRE101");
+    strcpy(prerequisiteGrade.letterGrade, "F");
+    gradeHead = &prerequisiteGrade;
+    assert(!validateRegistrationEligibility("S001", "TGT101", "71_A", 0, 0,
+                                            error, sizeof(error)));
+    strcpy(prerequisiteGrade.letterGrade, "A+");
+    assert(validateRegistrationEligibility("S001", "TGT101", "71_A", 0, 0,
+                                           error, sizeof(error)));
+    gradeHead = NULL;
 
     student.currentSemester = 2;
     assert(!validateRegistrationEligibility("S001", "TGT101", "71_A", 0, 0,
@@ -164,6 +179,38 @@ int main(void)
     section.capacity = 1;
     assert(!validateRegistrationEligibility("S001", "TGT101", "71_A", 0, 1,
                                             error, sizeof(error)));
+
+    assert(gradePointFromLetter("a+") == 4.0f);
+    assert(gradePointFromLetter("Z") < 0.0f);
+    strcpy(failedAttempt.studentID, "S001");
+    strcpy(failedAttempt.courseCode, "PRE101");
+    failedAttempt.semester = 1;
+    failedAttempt.attempt = 1;
+    strcpy(failedAttempt.letterGrade, "F");
+    failedAttempt.nxt = &retakeAttempt;
+    strcpy(retakeAttempt.studentID, "S001");
+    strcpy(retakeAttempt.courseCode, "PRE101");
+    retakeAttempt.semester = 2;
+    retakeAttempt.attempt = 2;
+    strcpy(retakeAttempt.letterGrade, "B");
+    retakeAttempt.nxt = &targetAttempt;
+    strcpy(targetAttempt.studentID, "S001");
+    strcpy(targetAttempt.courseCode, "TGT101");
+    targetAttempt.semester = 1;
+    targetAttempt.attempt = 1;
+    strcpy(targetAttempt.letterGrade, "C+");
+    targetAttempt.nxt = NULL;
+    gradeHead = &failedAttempt;
+    {
+        float gpa, credits;
+        int courses;
+        assert(calculateSemesterGPA("S001", 1, &gpa, &credits, &courses));
+        assert(gpa == 1.25f && credits == 6.0f && courses == 2);
+        assert(calculateSemesterGPA("S001", 2, &gpa, &credits, &courses));
+        assert(gpa == 3.0f && credits == 3.0f && courses == 1);
+        assert(calculateCumulativeGPA("S001", &gpa, &credits, &courses));
+        assert(gpa == 2.75f && credits == 6.0f && courses == 2);
+    }
 
     puts("Registration rule tests passed.");
     return 0;

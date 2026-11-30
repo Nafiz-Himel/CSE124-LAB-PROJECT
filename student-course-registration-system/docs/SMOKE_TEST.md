@@ -1,7 +1,7 @@
 # Smoke Test Checklist
 
 Build (from project root):
-- `gcc -Wall -Wextra -Iinclude src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c -o bin/app.exe`
+- `gcc -Wall -Wextra -Iinclude src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c src/grades.c -o bin/app.exe`
 - Back up `data/` manually before destructive tests; demo TXT files are maintained directly.
 
 Admin:
@@ -11,6 +11,7 @@ Admin:
 - Update Student: change current semester; verify it appears in profile and reports
 - Assign Student to Advisor; students without advisors cannot submit requests
 - Reports: generate summaries and export named report; course report shows per-section fill
+- Manage Student Grades: record a result for a registered course, update an attempt, and verify grades persist in `data/grades.txt`
 
 Student:
 - Login with a seeded student (`261-15-001` / `student001`)
@@ -23,6 +24,7 @@ Student:
 - Try a course with an unsatisfied prerequisite and confirm rejection; verify a REGISTERED or COMPLETED prerequisite satisfies the requirement
 - Try to exceed 18 credits with pending requests and confirm rejection
 - Drop course, view credits/waitlist/history
+- View semester SGPA and overall CGPA; verify F counts as zero, retakes use the highest grade for CGPA, and failed prerequisites do not qualify
 - Unassigned student: confirm registration and section requests are rejected
 
 Advisor:

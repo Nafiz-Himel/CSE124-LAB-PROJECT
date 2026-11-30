@@ -10,12 +10,15 @@ CSE124 - Data Structure Lab project: a console-based course registration system 
 - Registration management (advisor override register/drop, scoped registrations/waitlists/requests)
 - Registration, waitlist, and history (LL + Queue FIFO + Stack LIFO, keyed by course + section)
 - Section request workflow (submit requires an advisor; advisor approve/reject/alternative and change request, scoped to assigned students)
+- Student results (admin records/updates letter-grade attempts; students view semester SGPA and cumulative CGPA)
 - Reports and export (`reports/last_report.txt`, named export)
 
 ## Rules
 - A student can request only courses offered in their current semester.
 - Registered/waitlisted + pending/suggested request credits must not exceed 18.0 per semester.
-- Prerequisites must be satisfied by REGISTERED or COMPLETED courses.
+- Prerequisites must be satisfied by a REGISTERED course or a passing grade (legacy COMPLETED records without grades remain valid).
+- SGPA is calculated per semester using credit-weighted course grades; CGPA uses the highest recorded attempt per course, with failed grades contributing zero points and retaining the course credits in the denominator.
+- Letter-grade scale: A+ 4.00, A 3.75, A- 3.50, B+ 3.25, B 3.00, B- 2.75, C+ 2.50, C 2.25, D 2.00, F 0.00.
 - Course capacity is section-wise: each batch section has capacity 40; no course-wide capacity exists.
 - Admin sets/promotes a student's current semester and assigns students to advisors.
 - Advisors manage registration and section requests only for students assigned to them.
@@ -30,7 +33,7 @@ No Hash Table, BST, or Directed Graph used.
 
 ## Build & Run
 ```powershell
-gcc -Wall -Wextra -Iinclude src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c -o bin/app.exe
+gcc -Wall -Wextra -Iinclude src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c src/grades.c -o bin/app.exe
 ./bin/app.exe
 ```
 Or (requires GNU make on PATH):
@@ -47,6 +50,7 @@ Run from `student-course-registration-system` so relative `data/` and `reports/`
 - `data/courses.txt`, `data/prerequisites.txt`
 - `data/registrations.txt`, `data/waitlists.txt`, `data/history.txt`
 - `data/registration_requests.txt`, `data/section_requests.txt`
+- `data/grades.txt` (`studentID|courseCode|semester|attempt|letterGrade`)
 
 Demo TXT files are maintained directly in `data/`; no external generator is required. Back up `data/` before destructive tests.
 

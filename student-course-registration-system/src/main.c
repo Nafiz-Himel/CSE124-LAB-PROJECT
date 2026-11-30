@@ -7,6 +7,7 @@
 #include "../include/course.h"
 #include "../include/registration.h"
 #include "../include/section.h"
+#include "../include/grades.h"
 #include "../include/utils.h"
 #include "../include/types.h"
 
@@ -76,6 +77,7 @@ int main()
     loadHistory();
     loadRegistrationRequests();
     loadSectionRequests();
+    loadGrades();
     int choice;
 
     while (1)
@@ -115,6 +117,7 @@ int main()
             freeHistory();
             freeRegistrationRequests();
             freeSectionRequests();
+            freeGrades();
             printf("\nThank you for using DIU Course Registration System!\n");
             return 0;
 
@@ -421,7 +424,8 @@ void adminPanel()
         printf("\n---------- BATCH MANAGEMENT ----------\n15. Manage Batches\n");
         printf("\n---------- SECTION MANAGEMENT ----------\n16. Manage Sections\n");
         printf("\n---------- COURSE MANAGEMENT ----------\n17. Manage Courses\n");
-        printf("\n---------- REPORTS ----------\n18. View Reports\n");
+        printf("\n---------- STUDENT RESULTS ----------\n18. Manage Student Grades\n");
+        printf("\n---------- REPORTS ----------\n19. View Reports\n");
         printf("\n0. Logout\n");
         choice = readInt("\nEnter your choice: ");
 
@@ -496,6 +500,10 @@ void adminPanel()
             break;
 
         case 18:
+            manageStudentGrades();
+            break;
+
+        case 19:
             viewReports();
             break;
 
@@ -780,6 +788,7 @@ void deleteStudent()
                 sr = sn;
             }
         }
+        deleteGradesForStudent(searchID);
         saveRegistrations(); saveWaitlists(); saveRegistrationRequests(); saveSectionRequests();
         if (prev == NULL) studentHead = temp->nxt; else prev->nxt = temp->nxt;
         free(temp);
@@ -1542,6 +1551,7 @@ void studentPanel(char studentID[])
         printf("19. View Course Prerequisites\n");
         printf("20. View Registration Request Status\n");
         printf("21. Respond to Advisor Suggestion\n");
+        printf("22. View Semester SGPA and Overall CGPA\n");
 
         printf("\n0. Logout\n");
 
@@ -1667,6 +1677,10 @@ void studentPanel(char studentID[])
 
         case 21:
             respondToAdvisorSuggestion(studentID);
+            break;
+
+        case 22:
+            viewStudentGPA(studentID);
             break;
 
         case 0:
