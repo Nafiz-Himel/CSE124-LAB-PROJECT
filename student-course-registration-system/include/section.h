@@ -17,7 +17,7 @@ extern SectionRequest *sectionRequestHead;
 void loadSectionRequests();
 void saveSectionRequests();
 void freeSectionRequests();
-void manageSectionRequests();
+void manageSectionRequestsForAdvisor(const char *advisorID);
 SectionRequest *findPendingSectionRequestByStudent(const char *studentID);
 SectionRequest *findSectionRequestByID(const char *requestID);
 

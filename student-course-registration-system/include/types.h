@@ -28,6 +28,7 @@ typedef struct Student
     char email[101];
     char phone[21];
     char advisorID[51];
+    int    advisorFixed;   /* 1 = advisor assigned at 1st semester; admin must override to reassign */
     char password[101];
     struct Student *nxt;
 } Student;
@@ -52,5 +53,6 @@ Student *findStudentByID(const char *studentID);
 Advisor *findAdvisorByID(const char *advisorID);
 int studentExists(const char *studentID);
 int advisorExists(const char *advisorID);
+int studentHasAdvisor(const char *studentID);
 
 #endif

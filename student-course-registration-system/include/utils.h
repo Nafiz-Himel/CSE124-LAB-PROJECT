@@ -12,6 +12,8 @@ void readToken(const char *prompt, char *buffer, int width);
 void readLine(const char *prompt, char *buffer, int size);
 int confirmYesNo(const char *prompt);
 int isEmptyString(const char *s);
+int containsIgnoreCase(const char *haystack, const char *needle);
+int equalsIgnoreCase(const char *a, const char *b);
 void printSuccess(const char *msg);
 void printError(const char *msg);
 void printInfo(const char *msg);

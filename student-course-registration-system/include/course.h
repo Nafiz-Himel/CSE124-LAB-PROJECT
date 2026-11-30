@@ -36,7 +36,10 @@ void viewCoursePrerequisites();
 Course *findCourse(const char *code);
 int prereqExists(const char *courseCode, const char *prereqCode);
 int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode);
+int hasPrerequisitesCompleted(const char *studentID, const char *courseCode);
 int countCourseWaitlist(const char *courseCode);
 int isCourseEligibleForSemester(const char *courseCode, int semester);
+
+void viewAvailableCoursesForSemester(const char *studentID);
 
 #endif

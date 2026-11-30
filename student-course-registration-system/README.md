@@ -6,17 +6,20 @@ CSE124 - Data Structure Lab project: a console-based course registration system 
 - Role-based login (Admin/Student/Advisor)
 - Batch / Section management (LL, TXT persistence, fixed 40-student section capacity)
 - Course & prerequisite management (LL, explicit 12-semester offering map)
-- Registration request workflow (student submit, advisor approve/reject, scoped to assigned students)
+- Registration request workflow (students see and request current-semester courses only, with prerequisite and credit validation; advisor actions are scoped to assigned students)
+- Registration management (advisor override register/drop, scoped registrations/waitlists/requests)
 - Registration, waitlist, and history (LL + Queue FIFO + Stack LIFO, keyed by course + section)
-- Section request workflow (submit, approve/reject/alternative, change request)
+- Section request workflow (submit requires an advisor; advisor approve/reject/alternative and change request, scoped to assigned students)
 - Reports and export (`reports/last_report.txt`, named export)
 
 ## Rules
 - A student can request only courses offered in their current semester.
-- Registered + pending credits must not exceed 18.0 per semester.
+- Registered/waitlisted + pending/suggested request credits must not exceed 18.0 per semester.
 - Prerequisites must be satisfied by REGISTERED or COMPLETED courses.
 - Course capacity is section-wise: each batch section has capacity 40; no course-wide capacity exists.
-- Admin sets/promotes a student's current semester and may override registration with the same validation.
+- Admin sets/promotes a student's current semester and assigns students to advisors.
+- Advisors manage registration and section requests only for students assigned to them.
+- A student must have an assigned advisor before submitting registration or section requests.
 
 ## Data Structures
 - **Singly Linked List**: admins, students, advisors, batches, sections, courses, prerequisites, registrations, registration requests, section requests
@@ -35,6 +38,7 @@ Or (requires GNU make on PATH):
 make
 ./bin/app.exe
 ```
+Run focused eligibility tests with `make test`.
 Run from `student-course-registration-system` so relative `data/` and `reports/` paths resolve.
 
 ## Data Files

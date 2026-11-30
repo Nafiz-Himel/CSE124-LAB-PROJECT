@@ -140,6 +140,11 @@ void submitSectionPreferences(const char *studentID)
     char pref[21];
     while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
+    if (!studentHasAdvisor(studentID))
+    {
+        printError("No advisor assigned to you. Ask an admin to assign one first.");
+        return;
+    }
     if (s->section[0] != '\0')
     {
         printInfo("You already have an allocated section. Use Request Section Change.");
@@ -173,7 +178,7 @@ void submitSectionPreferences(const char *studentID)
     saveSectionRequests();
     pushHistory(studentID, "SEC_REQ", "-", pref);
     saveHistory();
-    printSuccess("Section request submitted. Waiting for admin approval.");
+    printSuccess("Section request submitted. Waiting for advisor approval.");
 }
 
 void viewSectionRequestStatus(const char *studentID)
@@ -205,7 +210,6 @@ void viewSectionRequestStatus(const char *studentID)
 void respondToAlternativeSection(const char *studentID)
 {
     SectionRequest *r = findPendingSectionRequestByStudent(studentID);
-    char choice;
     if (r == NULL || strcmp(r->status, "ALT_OFFERED") != 0)
     {
         printInfo("No alternative section offer pending.");
@@ -217,9 +221,14 @@ void respondToAlternativeSection(const char *studentID)
         Student *s = studentHead;
         Section *sec = findSection(r->batch, r->alternativeSection);
         while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
-        if (s == NULL || sec == NULL)
+        if (s == NULL || sec == NULL || s->batch != r->batch)
         {
             printError("Unable to process alternative section.");
+            return;
+        }
+        if (strcmp(s->section, r->alternativeSection) == 0)
+        {
+            printError("You are already allocated to that section.");
             return;
         }
         if (countStudentsInSection(r->batch, r->alternativeSection) >= sec->capacity)
@@ -243,7 +252,6 @@ void respondToAlternativeSection(const char *studentID)
         saveHistory();
         printInfo("Alternative section rejected.");
     }
-    (void)choice;
 }
 
 void requestSectionChange(const char *studentID)
@@ -253,6 +261,11 @@ void requestSectionChange(const char *studentID)
     char pref[21];
     while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
+    if (!studentHasAdvisor(studentID))
+    {
+        printError("No advisor assigned to you. Ask an admin to assign one first.");
+        return;
+    }
     if (s->section[0] == '\0') { printInfo("No current section allocated. Submit section preference first."); return; }
     if (findPendingSectionRequestByStudent(studentID) != NULL) { printInfo("You already have a pending request."); return; }
     viewAvailableSectionsForStudent(studentID);
@@ -281,7 +294,14 @@ void viewSectionChangeStatus(const char *studentID)
     viewSectionRequestStatus(studentID);
 }
 
-void manageSectionRequests()
+static int isSectionRequestForAdvisor(const SectionRequest *r, const char *advisorID)
+{
+    Student *s = studentHead;
+    while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+    return s != NULL && strcmp(s->advisorID, advisorID) == 0;
+}
+
+void manageSectionRequestsForAdvisor(const char *advisorID)
 {
     int choice;
     while (1)
@@ -300,7 +320,8 @@ void manageSectionRequests()
             int found = 0;
             while (r != NULL)
             {
-                if (strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "ALT_OFFERED") == 0)
+                if ((strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "ALT_OFFERED") == 0) &&
+                    isSectionRequestForAdvisor(r, advisorID))
                 {
                     printf("%s | %s | Batch %d | Pref:%s | Alt:%s | %s\n", r->requestID, r->studentID, r->batch,
                            r->preferredSection, r->alternativeSection[0] == '\0' ? "-" : r->alternativeSection, r->status);
@@ -319,7 +340,21 @@ void manageSectionRequests()
             readToken("Enter Request ID: ", reqID, 20);
             r = findSectionRequestByID(reqID);
             if (r == NULL) { printError("Request not found."); continue; }
+            if (!isSectionRequestForAdvisor(r, advisorID))
+            {
+                printError("Section request is not for your assigned student.");
+                continue;
+            }
             if (strcmp(r->status, "PENDING") != 0) { printError("Request is not pending."); continue; }
+            s = studentHead;
+            while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+            if (s == NULL) { printError("Student not found."); continue; }
+            if (s->batch != r->batch) { printError("Student batch no longer matches this request."); continue; }
+            if (strcmp(s->section, r->preferredSection) == 0)
+            {
+                printError("Student is already allocated to the requested section.");
+                continue;
+            }
             sec = findSection(r->batch, r->preferredSection);
             if (sec == NULL) { printError("Preferred section no longer exists."); continue; }
             if (countStudentsInSection(r->batch, r->preferredSection) >= sec->capacity)
@@ -327,9 +362,6 @@ void manageSectionRequests()
                 printError("Preferred section is full. Offer alternative instead.");
                 continue;
             }
-            s = studentHead;
-            while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
-            if (s == NULL) { printError("Student not found."); continue; }
             strcpy(s->section, r->preferredSection);
             strcpy(r->status, "APPROVED");
             saveStudents();
@@ -345,6 +377,11 @@ void manageSectionRequests()
             readToken("Enter Request ID: ", reqID, 20);
             r = findSectionRequestByID(reqID);
             if (r == NULL) { printError("Request not found."); continue; }
+            if (!isSectionRequestForAdvisor(r, advisorID))
+            {
+                printError("Section request is not for your assigned student.");
+                continue;
+            }
             if (strcmp(r->status, "PENDING") != 0 && strcmp(r->status, "ALT_OFFERED") != 0) { printError("Request is not active."); continue; }
             strcpy(r->status, "REJECTED");
             saveSectionRequests();
@@ -356,12 +393,27 @@ void manageSectionRequests()
         {
             char reqID[21], alt[21];
             SectionRequest *r;
+            Student *s;
             Section *sec;
             readToken("Enter Request ID: ", reqID, 20);
             r = findSectionRequestByID(reqID);
             if (r == NULL) { printError("Request not found."); continue; }
+            if (!isSectionRequestForAdvisor(r, advisorID))
+            {
+                printError("Section request is not for your assigned student.");
+                continue;
+            }
             if (strcmp(r->status, "PENDING") != 0) { printError("Request is not pending."); continue; }
+            s = studentHead;
+            while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+            if (s == NULL) { printError("Student not found."); continue; }
+            if (s->batch != r->batch) { printError("Student batch no longer matches this request."); continue; }
             readToken("Enter alternative section: ", alt, 20);
+            if (strcmp(alt, r->preferredSection) == 0 || strcmp(alt, s->section) == 0)
+            {
+                printError("Alternative section must differ from the preferred and current section.");
+                continue;
+            }
             sec = findSection(r->batch, alt);
             if (sec == NULL) { printError("Alternative section not found."); continue; }
             if (countStudentsInSection(r->batch, alt) >= sec->capacity) { printError("Alternative section is full."); continue; }

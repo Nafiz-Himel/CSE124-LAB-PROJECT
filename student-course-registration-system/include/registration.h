@@ -43,7 +43,11 @@ typedef struct RegistrationRequest
     char requestID[21];
     char studentID[21];
     char courseCode[21];
-    char section[21];
+    char courseTitle[101];
+    int    semester;
+    char preferredSection[21];
+    char advisorSuggestedSection[21];
+    char studentResponse[21];
     char status[21];
     struct RegistrationRequest *nxt;
 } RegistrationRequest;
@@ -66,7 +70,7 @@ void freeWaitlists();
 void freeHistory();
 void freeRegistrationRequests();
 
-void manageRegistration();
+void manageRegistrationForAdvisor(const char *advisorID);
 void viewStudentRegistrationForAdvisor(const char *advisorID);
 
 void registerCourseForStudent(const char *studentID);
@@ -80,6 +84,7 @@ void submitRegistrationRequest(const char *studentID);
 void viewRegistrationRequestStatus(const char *studentID);
 void manageRegistrationRequestsForAdvisor(const char *advisorID);
 void viewAllRegistrationRequests();
+void respondToAdvisorSuggestion(const char *studentID);
 
 float countRegisteredCredits(const char *studentID);
 float countPendingCredits(const char *studentID);
@@ -88,10 +93,11 @@ int countCourseSectionRegistrations(const char *courseCode, const char *section)
 int countCourseSectionWaitlist(const char *courseCode, const char *section);
 int isStudentRegistered(const char *studentID, const char *courseCode);
 int validateRegistrationEligibility(const char *studentID, const char *courseCode,
+                                    const char *section,
                                     int includePending, int checkCapacity,
                                     char *errorOut, size_t errorSize);
 void pushHistory(const char *studentID, const char *action, const char *courseCode, const char *section);
-void enqueueWait(const char *courseCode, const char *section, const char *studentID);
+int enqueueWait(const char *courseCode, const char *section, const char *studentID);
 int dequeueWait(const char *courseCode, const char *section, char *studentIDOut);
 
 #endif

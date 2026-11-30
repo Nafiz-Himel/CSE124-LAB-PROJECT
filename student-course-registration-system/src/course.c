@@ -53,6 +53,29 @@ int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode)
     return 1;
 }
 
+int hasPrerequisitesCompleted(const char *studentID, const char *courseCode)
+{
+    Prerequisite *p = prereqHead;
+    while (p)
+    {
+        if (strcmp(p->courseCode, courseCode) == 0)
+        {
+            Registration *r = registrationHead;
+            int ok = 0;
+            while (r)
+            {
+                if (strcmp(r->studentID, studentID) == 0 && strcmp(r->courseCode, p->prereqCode) == 0 &&
+                    strcmp(r->status, "COMPLETED") == 0)
+                { ok = 1; break; }
+                r = r->nxt;
+            }
+            if (!ok) return 0;
+        }
+        p = p->nxt;
+    }
+    return 1;
+}
+
 void loadCourses()
 {
     FILE *fp = fopen("data/courses.txt", "r");
@@ -244,4 +267,29 @@ void viewCoursePrerequisites()
         p = p->nxt;
     }
     if (!found) printInfo("None.");
+}
+
+void viewAvailableCoursesForSemester(const char *studentID)
+{
+    Student *s = studentHead;
+    Course *c;
+    int count = 0;
+    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
+    if (s == NULL) { printError("Student not found."); return; }
+    printf("\n--- Courses Offered in Semester %d ---\n", s->currentSemester);
+    printf("%-10s %-35s %-7s %-12s\n", "Code", "Title", "Credit", "Prereq Met");
+    c = courseHead;
+    while (c != NULL)
+    {
+        if (c->semester == s->currentSemester)
+        {
+            int ok = hasPrerequisitesSatisfied(studentID, c->code);
+            printf("%-10s %-35.35s %-7.1f %-12s\n",
+                   c->code, c->name, c->credits, ok ? "Yes" : "No");
+            count++;
+        }
+        c = c->nxt;
+    }
+    if (count == 0) printInfo("No courses offered in your current semester.");
+    else printf("Total courses: %d\n", count);
 }

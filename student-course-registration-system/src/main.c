@@ -8,46 +8,7 @@
 #include "../include/registration.h"
 #include "../include/section.h"
 #include "../include/utils.h"
-
-#define ADMIN 1
-#define ADVISOR 2
-#define STUDENT 3
-
-
-// Data Structures
-typedef struct Admin
-{
-    char adminID[51];
-    char name[101];
-    char email[101];
-    char password[101];
-    struct Admin *nxt;
-} Admin;
-
-typedef struct Student 
-{
-    char studentID[21];
-    char name[101];
-    int batch;
-    char section[21];
-    int currentSemester;
-    char email[101];
-    char phone[21];
-    char advisorID[51];
-    char password[101];
-    struct Student *nxt;
-} Student;
-
-typedef struct Advisor
-{
-    char advisorID[51];
-    char name[101];
-    char email[101];
-    char phone[21];
-    char password[101];
-    struct Advisor *nxt;
-} Advisor;
-
+#include "../include/types.h"
 
 // Function Prototypes
 void loadAdmins();
@@ -80,6 +41,7 @@ Student *findStudentByID(const char *studentID);
 Advisor *findAdvisorByID(const char *advisorID);
 int studentExists(const char *studentID);
 int advisorExists(const char *advisorID);
+int studentHasAdvisor(const char *studentID);
 
 void viewAllStudents();
 void searchStudent();
@@ -242,7 +204,7 @@ void loadStudents()
             fclose(fp);
             return;
         }
-        int result = fscanf(fp, "%20[^|]|%100[^|]|%d|%20[^|]|%d|%100[^|]|%20[^|]|%50[^|]|%100[^\n]\n",
+        int result = fscanf(fp, "%20[^|]|%100[^|]|%d|%20[^|]|%d|%100[^|]|%20[^|]|%50[^|]|%d|%100[^\n]\n",
                             newStudent->studentID,
                             newStudent->name,
                             &newStudent->batch,
@@ -251,9 +213,10 @@ void loadStudents()
                             newStudent->email,
                             newStudent->phone,
                             newStudent->advisorID,
+                            &newStudent->advisorFixed,
                             newStudent->password);
 
-        if (result != 9)
+        if (result != 10)
         {
             free(newStudent);
             break;
@@ -456,10 +419,9 @@ void adminPanel()
         printf("6. Add Advisor\n7. View All Advisors\n8. Search Advisor\n9. Update Advisor\n10. Delete Advisor\n");
         printf("11. Assign Student to Advisor\n12. View Advisor's Assigned Students\n13. View Advisor Workload\n14. View Unassigned Students\n");
         printf("\n---------- BATCH MANAGEMENT ----------\n15. Manage Batches\n");
-        printf("\n---------- SECTION MANAGEMENT ----------\n16. Manage Sections\n17. Manage Section Requests\n");
-        printf("\n---------- COURSE MANAGEMENT ----------\n18. Manage Courses\n");
-        printf("\n---------- REGISTRATION MANAGEMENT ----------\n19. Manage Registration\n");
-        printf("\n---------- REPORTS ----------\n20. View Reports\n");
+        printf("\n---------- SECTION MANAGEMENT ----------\n16. Manage Sections\n");
+        printf("\n---------- COURSE MANAGEMENT ----------\n17. Manage Courses\n");
+        printf("\n---------- REPORTS ----------\n18. View Reports\n");
         printf("\n0. Logout\n");
         choice = readInt("\nEnter your choice: ");
 
@@ -530,18 +492,10 @@ void adminPanel()
             break;
 
         case 17:
-            manageSectionRequests();
-            break;
-
-        case 18:
             manageCourses();
             break;
 
-        case 19:
-            manageRegistration();
-            break;
-
-        case 20:
+        case 18:
             viewReports();
             break;
 
@@ -582,6 +536,7 @@ void addStudent()
     readToken("Enter Email: ", newStudent->email, 100);
     readToken("Enter Phone: ", newStudent->phone, 20);
     newStudent->advisorID[0] = '\0';
+    newStudent->advisorFixed = 0;
     readToken("Enter Password: ", newStudent->password, 100);
     newStudent->nxt = NULL;
     if (studentHead == NULL) studentHead = newStudent;
@@ -850,7 +805,7 @@ void saveStudents()
     Student *temp = studentHead;
     while (temp != NULL)
     {
-        fprintf(fp, "%s|%s|%d|%s|%d|%s|%s|%s|%s\n",
+        fprintf(fp, "%s|%s|%d|%s|%d|%s|%s|%s|%d|%s\n",
                 temp->studentID,
                 temp->name,
                 temp->batch,
@@ -859,6 +814,7 @@ void saveStudents()
                 temp->email,
                 temp->phone,
                 (temp->advisorID[0] == '\0') ? "-" : temp->advisorID,
+                temp->advisorFixed,
                 temp->password);
 
         temp = temp->nxt;
@@ -1217,6 +1173,12 @@ void assignStudentToAdvisor()
         printf("\n[INFO] This student already has an assigned advisor.\n");
         printf("Current Advisor ID: %s\n", studentTemp->advisorID);
 
+        if (studentTemp->advisorFixed && studentTemp->currentSemester > 1)
+        {
+            printf("\n[INFO] Advisor was fixed at 1st semester and cannot be changed now.\n");
+            printInfo("Advisor reassignment blocked.");
+            return;
+        }
         if (!confirmYesNo("\nDo you want to change the assigned advisor? (Y/N): "))
         {
             printInfo("Advisor reassignment cancelled.");
@@ -1225,6 +1187,8 @@ void assignStudentToAdvisor()
     }
 
     strcpy(studentTemp->advisorID, advisorTemp->advisorID);
+    if (studentTemp->currentSemester == 1 || studentTemp->advisorFixed)
+        studentTemp->advisorFixed = 1;
 
     printf("\n[SUCCESS] Advisor assigned successfully!\n");
     printf("Student ID: %s\n", studentTemp->studentID);
@@ -1397,9 +1361,13 @@ void advisorPanel(char advisorID[])
         printf("1. View My Profile\n");
         printf("2. View My Assigned Students\n");
         printf("3. Search Assigned Student\n");
+        printf("\n---------- REGISTRATION MANAGEMENT ----------\n");
         printf("4. View Student Registration\n");
         printf("5. Manage Registration Requests\n");
-        printf("0. Logout\n");
+        printf("6. Manage Registration\n");
+        printf("\n---------- SECTION MANAGEMENT ----------\n");
+        printf("7. Manage Section Requests\n");
+        printf("\n0. Logout\n");
 
         choice = readInt("\nEnter your choice: ");
 
@@ -1467,6 +1435,14 @@ void advisorPanel(char advisorID[])
 
         case 5:
             manageRegistrationRequestsForAdvisor(advisorID);
+            break;
+
+        case 6:
+            manageRegistrationForAdvisor(advisorID);
+            break;
+
+        case 7:
+            manageSectionRequestsForAdvisor(advisorID);
             break;
 
         case 0:
@@ -1554,7 +1530,7 @@ void studentPanel(char studentID[])
         printf("9. View Section Change Status\n");
 
         printf("\n---------- COURSE REGISTRATION ----------\n");
-        printf("10. View Available Courses\n");
+        printf("10. View Available Courses (My Semester)\n");
         printf("11. Search Course\n");
         printf("12. View Course Details\n");
         printf("13. Submit Registration Request\n");
@@ -1565,6 +1541,7 @@ void studentPanel(char studentID[])
         printf("18. View Registration History\n");
         printf("19. View Course Prerequisites\n");
         printf("20. View Registration Request Status\n");
+        printf("21. Respond to Advisor Suggestion\n");
 
         printf("\n0. Logout\n");
 
@@ -1645,7 +1622,7 @@ void studentPanel(char studentID[])
             break;
 
         case 10:
-            viewAvailableCourses();
+            viewAvailableCoursesForSemester(studentID);
             break;
 
         case 11:
@@ -1686,6 +1663,10 @@ void studentPanel(char studentID[])
 
         case 20:
             viewRegistrationRequestStatus(studentID);
+            break;
+
+        case 21:
+            respondToAdvisorSuggestion(studentID);
             break;
 
         case 0:
@@ -1735,6 +1716,12 @@ int studentExists(const char *studentID)
 int advisorExists(const char *advisorID)
 {
     return findAdvisorByID(advisorID) != NULL;
+}
+
+int studentHasAdvisor(const char *studentID)
+{
+    Student *s = findStudentByID(studentID);
+    return s != NULL && s->advisorID[0] != '\0' && advisorExists(s->advisorID);
 }
 
 // COMMON FUNCTIONS (Admin & Advisor)
