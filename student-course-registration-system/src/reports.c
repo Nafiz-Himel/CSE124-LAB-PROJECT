@@ -4,6 +4,7 @@
 #include "../include/course.h"
 #include "../include/registration.h"
 #include "../include/section.h"
+#include "../include/grades.h"
 #include "../include/utils.h"
 #ifdef _WIN32
 #include <direct.h>
@@ -398,6 +399,186 @@ void reportRegistrationHistory()
     closeReport(fp);
 }
 
+static void writeStudentAcademicReport(FILE *fp, const Student *student)
+{
+    char buf[512];
+    GradeRecord *grade = gradeHead;
+    Registration *registration = registrationHead;
+    RegistrationRequest *request = registrationRequestHead;
+    SectionRequest *sectionRequest = sectionRequestHead;
+    int found;
+    int semester;
+
+    snprintf(buf, sizeof(buf), "\nStudent: %s | %s\nBatch: %d | Section: %s | Current Semester: %d\n",
+             student->studentID, student->name, student->batch,
+             student->section[0] == '\0' ? "-" : student->section,
+             student->currentSemester);
+    out(fp, buf);
+
+    out(fp, "\nCourse Results:\n");
+    out(fp, "Code       Course                              Sem  Try  Grade Points Credits\n");
+    found = 0;
+    while (grade != NULL)
+    {
+        if (strcmp(grade->studentID, student->studentID) == 0)
+        {
+            Course *course = findCourse(grade->courseCode);
+            if (course == NULL)
+            {
+                printError("A grade record references a missing course.");
+                grade = grade->nxt;
+                continue;
+            }
+            snprintf(buf, sizeof(buf), "%-10s %-35.35s %-4d %-4d %-5s %-6.2f %-7.1f\n",
+                     grade->courseCode, course->name, grade->semester, grade->attempt,
+                     grade->letterGrade, gradePointFromLetter(grade->letterGrade),
+                     course->credits);
+            out(fp, buf);
+            found = 1;
+        }
+        grade = grade->nxt;
+    }
+    if (!found) out(fp, "No grade records found.\n");
+
+    out(fp, "\nSemester GPA:\n");
+    out(fp, "Semester Courses Credits SGPA\n");
+    found = 0;
+    for (semester = 1; semester <= 12; semester++)
+    {
+        float gpa, credits;
+        int courseCount;
+        if (calculateSemesterGPA(student->studentID, semester, &gpa, &credits, &courseCount))
+        {
+            snprintf(buf, sizeof(buf), "%-8d %-7d %-7.1f %.2f\n",
+                     semester, courseCount, credits, gpa);
+            out(fp, buf);
+            found = 1;
+        }
+    }
+    if (!found)
+        out(fp, "No semester GPA available.\n");
+    else
+    {
+        float cgpa, credits;
+        int courseCount;
+        if (calculateCumulativeGPA(student->studentID, &cgpa, &credits, &courseCount))
+        {
+            snprintf(buf, sizeof(buf), "Overall CGPA: %.2f (%d courses, %.1f credits)\n",
+                     cgpa, courseCount, credits);
+            out(fp, buf);
+        }
+    }
+
+    out(fp, "\nCurrent Registrations:\n");
+    out(fp, "Code       Course                              Section    Credits Status\n");
+    found = 0;
+    while (registration != NULL)
+    {
+        if (strcmp(registration->studentID, student->studentID) == 0 &&
+            (strcmp(registration->status, "REGISTERED") == 0 ||
+             strcmp(registration->status, "WAITING") == 0))
+        {
+            Course *course = findCourse(registration->courseCode);
+            snprintf(buf, sizeof(buf), "%-10s %-35.35s %-10s %-7.1f %s\n",
+                     registration->courseCode,
+                     course == NULL ? "Unknown course" : course->name,
+                     registration->section,
+                     course == NULL ? 0.0f : course->credits,
+                     registration->status);
+            out(fp, buf);
+            found = 1;
+        }
+        registration = registration->nxt;
+    }
+    if (!found) out(fp, "No active registrations or waitlists.\n");
+
+    out(fp, "\nRegistration Requests:\n");
+    found = 0;
+    while (request != NULL)
+    {
+        if (strcmp(request->studentID, student->studentID) == 0)
+        {
+            snprintf(buf, sizeof(buf), "%s | %s | Semester %d | %s\n",
+                     request->requestID, request->courseCode, request->semester,
+                     request->status);
+            out(fp, buf);
+            found = 1;
+        }
+        request = request->nxt;
+    }
+    if (!found) out(fp, "No registration requests.\n");
+
+    out(fp, "\nSection Requests:\n");
+    found = 0;
+    while (sectionRequest != NULL)
+    {
+        if (strcmp(sectionRequest->studentID, student->studentID) == 0)
+        {
+            snprintf(buf, sizeof(buf), "%s | Preferred: %s | Alternative: %s | %s\n",
+                     sectionRequest->requestID, sectionRequest->preferredSection,
+                     sectionRequest->alternativeSection[0] == '\0' ? "-" :
+                         sectionRequest->alternativeSection,
+                     sectionRequest->status);
+            out(fp, buf);
+            found = 1;
+        }
+        sectionRequest = sectionRequest->nxt;
+    }
+    if (!found) out(fp, "No section requests.\n");
+}
+
+void reportStudentAcademicRecord(void)
+{
+    char studentID[21];
+    Student *student;
+    FILE *fp;
+
+    readToken("Enter Student ID: ", studentID, 20);
+    student = findStudentByID(studentID);
+    if (student == NULL)
+    {
+        printError("Student not found.");
+        return;
+    }
+    fp = openReport("STUDENT ACADEMIC REPORT");
+    if (fp == NULL) return;
+    writeStudentAcademicReport(fp, student);
+    closeReport(fp);
+}
+
+void viewAdvisorStudentAcademicReport(const char *advisorID)
+{
+    char studentID[21];
+    Student *student;
+
+    readToken("Enter assigned Student ID: ", studentID, 20);
+    student = findStudentByID(studentID);
+    if (student == NULL)
+    {
+        printError("Student not found.");
+        return;
+    }
+    if (strcmp(student->advisorID, advisorID) != 0)
+    {
+        printError("You can only view reports for your assigned students.");
+        return;
+    }
+    printf("\n========== ASSIGNED STUDENT ACADEMIC REPORT ==========\n");
+    writeStudentAcademicReport(NULL, student);
+}
+
+void viewStudentAcademicReport(const char *studentID)
+{
+    Student *student = findStudentByID(studentID);
+    if (student == NULL)
+    {
+        printError("Student not found.");
+        return;
+    }
+    printf("\n========== MY ACADEMIC REPORT ==========\n");
+    writeStudentAcademicReport(NULL, student);
+}
+
 void viewReports()
 {
     int choice;
@@ -415,6 +596,7 @@ void viewReports()
         printf("9. Section & Request Summary\n");
         printf("10. Registration History\n");
         printf("11. Export Last Report\n");
+        printf("12. Student Academic Report\n");
         printf("0. Back\n");
         choice = readInt("Enter choice: ");
 
@@ -430,6 +612,7 @@ void viewReports()
         case 8: reportCourseRegistrationSummary(); break;
         case 9: reportSectionSummary(); break;
         case 10: reportRegistrationHistory(); break;
+        case 12: reportStudentAcademicRecord(); break;
         case 11:
         {
             char name[101];

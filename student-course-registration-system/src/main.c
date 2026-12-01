@@ -1376,6 +1376,7 @@ void advisorPanel(char advisorID[])
         printf("6. Manage Registration\n");
         printf("\n---------- SECTION MANAGEMENT ----------\n");
         printf("7. Manage Section Requests\n");
+        printf("8. View Assigned Student Academic Report\n");
         printf("\n0. Logout\n");
 
         choice = readInt("\nEnter your choice: ");
@@ -1452,6 +1453,10 @@ void advisorPanel(char advisorID[])
 
         case 7:
             manageSectionRequestsForAdvisor(advisorID);
+            break;
+
+        case 8:
+            viewAdvisorStudentAcademicReport(advisorID);
             break;
 
         case 0:
@@ -1551,7 +1556,7 @@ void studentPanel(char studentID[])
         printf("19. View Course Prerequisites\n");
         printf("20. View Registration Request Status\n");
         printf("21. Respond to Advisor Suggestion\n");
-        printf("22. View Semester SGPA and Overall CGPA\n");
+        printf("22. View Academic Report (Grades, SGPA, CGPA)\n");
 
         printf("\n0. Logout\n");
 
@@ -1680,7 +1685,7 @@ void studentPanel(char studentID[])
             break;
 
         case 22:
-            viewStudentGPA(studentID);
+            viewStudentAcademicReport(studentID);
             break;
 
         case 0:

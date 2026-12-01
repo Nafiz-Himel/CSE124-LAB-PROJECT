@@ -3,5 +3,8 @@
 
 void viewReports();
 void exportReport(const char *name);
+void reportStudentAcademicRecord(void);
+void viewAdvisorStudentAcademicReport(const char *advisorID);
+void viewStudentAcademicReport(const char *studentID);
 
 #endif

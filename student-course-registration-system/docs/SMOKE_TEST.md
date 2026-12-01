@@ -11,6 +11,7 @@ Admin:
 - Update Student: change current semester; verify it appears in profile and reports
 - Assign Student to Advisor; students without advisors cannot submit requests
 - Reports: generate summaries and export named report; course report shows per-section fill
+- Reports > Student Academic Report: view a student's grades, SGPA/CGPA, registrations, and request statuses; export the generated report
 - Manage Student Grades: record a result for a registered course, update an attempt, and verify grades persist in `data/grades.txt`
 
 Student:
@@ -24,7 +25,7 @@ Student:
 - Try a course with an unsatisfied prerequisite and confirm rejection; verify a REGISTERED or COMPLETED prerequisite satisfies the requirement
 - Try to exceed 18 credits with pending requests and confirm rejection
 - Drop course, view credits/waitlist/history
-- View semester SGPA and overall CGPA; verify F counts as zero, retakes use the highest grade for CGPA, and failed prerequisites do not qualify
+- View Academic Report; confirm it only shows the logged-in student's grades, SGPA/CGPA, registrations, and requests
 - Unassigned student: confirm registration and section requests are rejected
 
 Advisor:
@@ -32,6 +33,7 @@ Advisor:
 - View assigned students and their registration (scoped)
 - Manage Registration: view registrations/waitlists/requests for assigned students; override register/drop; reject a student assigned to another advisor
 - View pending registration requests (assigned students only)
+- View an assigned student's academic report; try an unassigned student ID and confirm access is denied
 - Approve a request; verify registration created in the student's section
 - Approve one request while other requests remain pending/suggested; verify committed credits stay at or below 18 for that semester
 - Reject a request; verify status and history entry

@@ -11,6 +11,7 @@ CSE124 - Data Structure Lab project: a console-based course registration system 
 - Registration, waitlist, and history (LL + Queue FIFO + Stack LIFO, keyed by course + section)
 - Section request workflow (submit requires an advisor; advisor approve/reject/alternative and change request, scoped to assigned students)
 - Student results (admin records/updates letter-grade attempts; students view semester SGPA and cumulative CGPA)
+- Role-specific academic reports (admins can view any student; advisors only their assigned students; students only their own report)
 - Reports and export (`reports/last_report.txt`, named export)
 
 ## Rules
@@ -22,6 +23,7 @@ CSE124 - Data Structure Lab project: a console-based course registration system 
 - Course capacity is section-wise: each batch section has capacity 40; no course-wide capacity exists.
 - Admin sets/promotes a student's current semester and assigns students to advisors.
 - Advisors manage registration and section requests only for students assigned to them.
+- Student academic reports include grade attempts, semester SGPA, overall CGPA, current registrations, and request statuses.
 - A student must have an assigned advisor before submitting registration or section requests.
 
 ## Data Structures
