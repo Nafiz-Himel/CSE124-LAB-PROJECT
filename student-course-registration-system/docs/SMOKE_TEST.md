@@ -11,6 +11,7 @@ Admin:
 - Update Student: change current semester; verify it appears in profile and reports
 - Assign Student to Advisor; students without advisors cannot submit requests
 - Reports: generate summaries and export named report; course report shows per-section fill
+- Confirm the Reports menu has Course/Registration Summary at 7, Section & Request Summary at 8, Registration History at 9, Student Academic Report at 10, and Export Last Report at 11; Data Integrity is absent
 - Reports > Student Academic Report: view a student's grades, SGPA/CGPA, registrations, and request statuses; export the generated report
 - Manage Student Grades: record a result for a registered course, update an attempt, and verify grades persist in `data/grades.txt`
 
@@ -33,7 +34,10 @@ Advisor:
 - View assigned students and their registration (scoped)
 - Manage Registration: view registrations/waitlists/requests for assigned students; override register/drop; reject a student assigned to another advisor
 - View pending registration requests (assigned students only)
-- View an assigned student's academic report; try an unassigned student ID and confirm access is denied
+- View Reports > Assigned Student Academic Report; try an unassigned student ID and confirm access is denied
+- View Reports > Assigned Students' Academic Summary and confirm only assigned students appear
+- View Reports > Registration & Section Request Report; confirm WAITING registrations and ALT_OFFERED section requests are visible only for assigned students
+- Generate an Advisor report, use View Reports > Export Last Report, and confirm the exported file contains only that advisor's assigned-student report
 - Approve a request; verify registration created in the student's section
 - Approve one request while other requests remain pending/suggested; verify committed credits stay at or below 18 for that semester
 - Reject a request; verify status and history entry

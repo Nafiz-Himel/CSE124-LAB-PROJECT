@@ -26,14 +26,28 @@ void exportReport(const char *name)
     FILE *src;
     FILE *dst;
     int ch;
-    if (name == NULL || name[0] == '\0') { printError("Invalid export name."); return; }
+    if (name == NULL || name[0] == '\0')
+    {
+        printError("Invalid export name.");
+        return;
+    }
     snprintf(filename, sizeof(filename), "reports/%s.txt", name);
     ensureReportsDir();
     src = fopen("reports/last_report.txt", "r");
-    if (src == NULL) { printError("No report generated yet."); return; }
+    if (src == NULL)
+    {
+        printError("No report generated yet.");
+        return;
+    }
     dst = fopen(filename, "w");
-    if (dst == NULL) { printError("Unable to export report."); fclose(src); return; }
-    while ((ch = fgetc(src)) != EOF) fputc(ch, dst);
+    if (dst == NULL)
+    {
+        printError("Unable to export report.");
+        fclose(src);
+        return;
+    }
+    while ((ch = fgetc(src)) != EOF)
+        fputc(ch, dst);
     fclose(src);
     fclose(dst);
     printf("\n[SUCCESS] Report exported to %s\n", filename);
@@ -62,7 +76,8 @@ void closeReport(FILE *fp)
 void out(FILE *fp, const char *text)
 {
     printf("%s", text);
-    if (fp) fprintf(fp, "%s", text);
+    if (fp)
+        fprintf(fp, "%s", text);
 }
 
 void reportSystemSummary()
@@ -74,23 +89,47 @@ void reportSystemSummary()
     Admin *a = adminHead;
     Student *s = studentHead;
     Advisor *ad = advisorHead;
-    if (!fp) return;
-    while (a) { adminCount++; a = a->nxt; }
-    while (s) { studentCount++; if (s->advisorID[0] == '\0') unassigned++; else assigned++; s = s->nxt; }
-    while (ad) { advisorCount++; ad = ad->nxt; }
+    if (!fp)
+        return;
+    while (a)
+    {
+        adminCount++;
+        a = a->nxt;
+    }
+    while (s)
+    {
+        studentCount++;
+        if (s->advisorID[0] == '\0')
+            unassigned++;
+        else
+            assigned++;
+        s = s->nxt;
+    }
+    while (ad)
+    {
+        advisorCount++;
+        ad = ad->nxt;
+    }
 
-    snprintf(buf, sizeof(buf), "Total Admins: %d\n", adminCount); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Total Students: %d\n", studentCount); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Total Advisors: %d\n", advisorCount); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Assigned Students: %d\n", assigned); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Unassigned Students: %d\n", unassigned); out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Admins: %d\n", adminCount);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Students: %d\n", studentCount);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Advisors: %d\n", advisorCount);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Assigned Students: %d\n", assigned);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Unassigned Students: %d\n", unassigned);
+    out(fp, buf);
     if (advisorCount > 0)
     {
         snprintf(buf, sizeof(buf), "Average Students/Advisor: %.2f\n", (float)assigned / advisorCount);
         out(fp, buf);
     }
 
-    printLine(); if (fp) fprintf(fp, "------------------------------------------------------------\n");
+    printLine();
+    if (fp)
+        fprintf(fp, "------------------------------------------------------------\n");
     out(fp, "Advisor Workload Snapshot:\n");
     ad = advisorHead;
     while (ad)
@@ -99,7 +138,8 @@ void reportSystemSummary()
         s = studentHead;
         while (s)
         {
-            if (strcmp(s->advisorID, ad->advisorID) == 0) count++;
+            if (strcmp(s->advisorID, ad->advisorID) == 0)
+                count++;
             s = s->nxt;
         }
         snprintf(buf, sizeof(buf), "%s | %s | Students: %d\n", ad->advisorID, ad->name, count);
@@ -115,10 +155,13 @@ void reportAllStudents()
     char buf[512];
     Student *s = studentHead;
     int count = 0;
-    if (!fp) return;
+    if (!fp)
+        return;
     snprintf(buf, sizeof(buf), "%-12s %-20s %-6s %-8s %-5s %-10s\n", "ID", "Name", "Batch", "Section", "Sem", "Advisor");
     out(fp, buf);
-    printLine(); if (fp) fprintf(fp, "------------------------------------------------------------\n");
+    printLine();
+    if (fp)
+        fprintf(fp, "------------------------------------------------------------\n");
     while (s)
     {
         snprintf(buf, sizeof(buf), "%-12s %-20.20s %-6d %-8s %-5d %-10s\n",
@@ -128,7 +171,8 @@ void reportAllStudents()
         count++;
         s = s->nxt;
     }
-    snprintf(buf, sizeof(buf), "Total Students: %d\n", count); out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Students: %d\n", count);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -145,9 +189,13 @@ void reportStudentsByBatchSection()
     printf("Enter Section (ALL for any): ");
     readToken("Enter Section: ", section, 20);
     fp = openReport("STUDENTS BY BATCH/SECTION REPORT");
-    if (!fp) return;
-    snprintf(buf, sizeof(buf), "Filter Batch: %d, Section: %s\n", batch, section); out(fp, buf);
-    printLine(); if (fp) fprintf(fp, "------------------------------------------------------------\n");
+    if (!fp)
+        return;
+    snprintf(buf, sizeof(buf), "Filter Batch: %d, Section: %s\n", batch, section);
+    out(fp, buf);
+    printLine();
+    if (fp)
+        fprintf(fp, "------------------------------------------------------------\n");
     s = studentHead;
     while (s)
     {
@@ -161,7 +209,8 @@ void reportStudentsByBatchSection()
         }
         s = s->nxt;
     }
-    snprintf(buf, sizeof(buf), "Total: %d\n", count); out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total: %d\n", count);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -171,29 +220,42 @@ void reportAdvisorWorkload()
     char buf[512];
     Advisor *ad = advisorHead;
     int totalAdvisors = 0, totalAssigned = 0, maxLoad = -1, minLoad = -1;
-    if (!fp) return;
+    if (!fp)
+        return;
     while (ad)
     {
         Student *s = studentHead;
         int count = 0;
         while (s)
         {
-            if (strcmp(s->advisorID, ad->advisorID) == 0) count++;
+            if (strcmp(s->advisorID, ad->advisorID) == 0)
+                count++;
             s = s->nxt;
         }
         snprintf(buf, sizeof(buf), "%-10s %-20.20s Assigned: %d\n", ad->advisorID, ad->name, count);
         out(fp, buf);
-        if (minLoad == -1 || count < minLoad) minLoad = count;
-        if (count > maxLoad) maxLoad = count;
+        if (minLoad == -1 || count < minLoad)
+            minLoad = count;
+        if (count > maxLoad)
+            maxLoad = count;
         totalAdvisors++;
         totalAssigned += count;
         ad = ad->nxt;
     }
-    if (totalAdvisors == 0) { out(fp, "No advisors found.\n"); closeReport(fp); return; }
-    snprintf(buf, sizeof(buf), "Total Advisors: %d\n", totalAdvisors); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Total Assigned: %d\n", totalAssigned); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Average Load: %.2f\n", (float)totalAssigned / totalAdvisors); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Min Load: %d, Max Load: %d\n", minLoad, maxLoad); out(fp, buf);
+    if (totalAdvisors == 0)
+    {
+        out(fp, "No advisors found.\n");
+        closeReport(fp);
+        return;
+    }
+    snprintf(buf, sizeof(buf), "Total Advisors: %d\n", totalAdvisors);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Assigned: %d\n", totalAssigned);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Average Load: %.2f\n", (float)totalAssigned / totalAdvisors);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Min Load: %d, Max Load: %d\n", minLoad, maxLoad);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -203,7 +265,8 @@ void reportUnassignedStudents()
     char buf[512];
     Student *s = studentHead;
     int count = 0;
-    if (!fp) return;
+    if (!fp)
+        return;
     while (s)
     {
         if (s->advisorID[0] == '\0')
@@ -214,7 +277,8 @@ void reportUnassignedStudents()
         }
         s = s->nxt;
     }
-    snprintf(buf, sizeof(buf), "Total Unassigned: %d\n", count); out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Unassigned: %d\n", count);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -228,12 +292,22 @@ void reportAdvisorDetail()
     FILE *fp;
     printf("Enter Advisor ID: ");
     readToken("Enter Advisor ID: ", advisorID, 50);
-    while (ad && strcmp(ad->advisorID, advisorID) != 0) ad = ad->nxt;
+    while (ad && strcmp(ad->advisorID, advisorID) != 0)
+        ad = ad->nxt;
     fp = openReport("ADVISOR DETAIL REPORT");
-    if (!fp) return;
-    if (!ad) { out(fp, "Advisor not found.\n"); closeReport(fp); return; }
-    snprintf(buf, sizeof(buf), "Advisor: %s (%s)\n", ad->advisorID, ad->name); out(fp, buf);
-    printLine(); if (fp) fprintf(fp, "------------------------------------------------------------\n");
+    if (!fp)
+        return;
+    if (!ad)
+    {
+        out(fp, "Advisor not found.\n");
+        closeReport(fp);
+        return;
+    }
+    snprintf(buf, sizeof(buf), "Advisor: %s (%s)\n", ad->advisorID, ad->name);
+    out(fp, buf);
+    printLine();
+    if (fp)
+        fprintf(fp, "------------------------------------------------------------\n");
     s = studentHead;
     while (s)
     {
@@ -245,54 +319,8 @@ void reportAdvisorDetail()
         }
         s = s->nxt;
     }
-    snprintf(buf, sizeof(buf), "Total Assigned Students: %d\n", count); out(fp, buf);
-    closeReport(fp);
-}
-
-void reportDataIntegrity()
-{
-    FILE *fp = openReport("DATA INTEGRITY REPORT");
-    char buf[512];
-    Student *s = studentHead;
-    int issues = 0;
-    if (!fp) return;
-    while (s)
-    {
-        if (s->advisorID[0] != '\0')
-        {
-            Advisor *ad = advisorHead;
-            int found = 0;
-            while (ad) { if (strcmp(ad->advisorID, s->advisorID) == 0) { found = 1; break; } ad = ad->nxt; }
-            if (!found)
-            {
-                snprintf(buf, sizeof(buf), "[ISSUE] Student %s has orphan advisor ID: %s\n", s->studentID, s->advisorID);
-                out(fp, buf); issues++;
-            }
-        }
-        if (s->studentID[0] == '\0' || s->name[0] == '\0')
-        {
-            snprintf(buf, sizeof(buf), "[ISSUE] Student record missing critical fields.\n"); out(fp, buf); issues++;
-        }
-        s = s->nxt;
-    }
-    {
-        Student *a = studentHead;
-        while (a)
-        {
-            Student *b = a->nxt;
-            while (b)
-            {
-                if (strcmp(a->studentID, b->studentID) == 0)
-                {
-                    snprintf(buf, sizeof(buf), "[ISSUE] Duplicate student ID: %s\n", a->studentID); out(fp, buf); issues++;
-                }
-                b = b->nxt;
-            }
-            a = a->nxt;
-        }
-    }
-    if (issues == 0) out(fp, "No integrity issues found.\n");
-    else { snprintf(buf, sizeof(buf), "Total Issues: %d\n", issues); out(fp, buf); }
+    snprintf(buf, sizeof(buf), "Total Assigned Students: %d\n", count);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -303,8 +331,14 @@ void reportCourseRegistrationSummary()
     Course *c = courseHead;
     Registration *r = registrationHead;
     int courseCount = 0, regCount = 0, waitCount = 0, dropCount = 0;
-    if (!fp) return;
-    if (c == NULL && r == NULL) { out(fp, "No course/registration data found.\n"); closeReport(fp); return; }
+    if (!fp)
+        return;
+    if (c == NULL && r == NULL)
+    {
+        out(fp, "No course/registration data found.\n");
+        closeReport(fp);
+        return;
+    }
     out(fp, "Courses:\n");
     while (c != NULL)
     {
@@ -315,8 +349,10 @@ void reportCourseRegistrationSummary()
         {
             if (strcmp(r->courseCode, c->code) == 0)
             {
-                if (strcmp(r->status, "REGISTERED") == 0) enrolled++;
-                else if (strcmp(r->status, "WAITING") == 0) waiting++;
+                if (strcmp(r->status, "REGISTERED") == 0)
+                    enrolled++;
+                else if (strcmp(r->status, "WAITING") == 0)
+                    waiting++;
             }
             r = r->nxt;
         }
@@ -342,13 +378,18 @@ void reportCourseRegistrationSummary()
     while (r != NULL)
     {
         regCount++;
-        if (strcmp(r->status, "WAITING") == 0) waitCount++;
-        if (strcmp(r->status, "DROPPED") == 0) dropCount++;
+        if (strcmp(r->status, "WAITING") == 0)
+            waitCount++;
+        if (strcmp(r->status, "DROPPED") == 0)
+            dropCount++;
         r = r->nxt;
     }
-    snprintf(buf, sizeof(buf), "Total Courses: %d\n", courseCount); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Total Registration Records: %d\n", regCount); out(fp, buf);
-    snprintf(buf, sizeof(buf), "Waiting Records: %d | Dropped Records: %d\n", waitCount, dropCount); out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Courses: %d\n", courseCount);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Total Registration Records: %d\n", regCount);
+    out(fp, buf);
+    snprintf(buf, sizeof(buf), "Waiting Records: %d | Dropped Records: %d\n", waitCount, dropCount);
+    out(fp, buf);
     closeReport(fp);
 }
 
@@ -359,21 +400,25 @@ void reportSectionSummary()
     Section *s = sectionHead;
     SectionRequest *r = sectionRequestHead;
     int secCount = 0, reqCount = 0, pending = 0;
-    if (!fp) return;
+    if (!fp)
+        return;
     out(fp, "Sections:\n");
     while (s != NULL)
     {
         int filled = countStudentsInSection(s->batchYear, s->sectionName);
         snprintf(buf, sizeof(buf), "%d | %s | Cap:%d | Filled:%d\n", s->batchYear, s->sectionName, s->capacity, filled);
         out(fp, buf);
-        secCount++; s = s->nxt;
+        secCount++;
+        s = s->nxt;
     }
     out(fp, "Section Requests:\n");
     while (r != NULL)
     {
-        snprintf(buf, sizeof(buf), "%s | %s | Pref:%s | Alt:%s | %s\n", r->requestID, r->studentID, r->preferredSection, r->alternativeSection[0]=='\0'?"-":r->alternativeSection, r->status);
+        snprintf(buf, sizeof(buf), "%s | %s | Pref:%s | Alt:%s | %s\n", r->requestID, r->studentID, r->preferredSection, r->alternativeSection[0] == '\0' ? "-" : r->alternativeSection, r->status);
         out(fp, buf);
-        reqCount++; if (strcmp(r->status,"PENDING")==0 || strcmp(r->status,"ALT_OFFERED")==0) pending++;
+        reqCount++;
+        if (strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "ALT_OFFERED") == 0)
+            pending++;
         r = r->nxt;
     }
     snprintf(buf, sizeof(buf), "Total Sections: %d | Total Requests: %d | Pending: %d\n", secCount, reqCount, pending);
@@ -387,15 +432,22 @@ void reportRegistrationHistory()
     char buf[512];
     HistoryNode *h = historyTop;
     int count = 0;
-    if (!fp) return;
+    if (!fp)
+        return;
     while (h != NULL)
     {
         snprintf(buf, sizeof(buf), "%s | %s | %s | %s\n", h->studentID, h->action, h->courseCode, h->section);
         out(fp, buf);
-        count++; h = h->nxt;
+        count++;
+        h = h->nxt;
     }
-    if (count == 0) out(fp, "No history records found.\n");
-    else { snprintf(buf, sizeof(buf), "Total History Records: %d\n", count); out(fp, buf); }
+    if (count == 0)
+        out(fp, "No history records found.\n");
+    else
+    {
+        snprintf(buf, sizeof(buf), "Total History Records: %d\n", count);
+        out(fp, buf);
+    }
     closeReport(fp);
 }
 
@@ -438,7 +490,8 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
         }
         grade = grade->nxt;
     }
-    if (!found) out(fp, "No grade records found.\n");
+    if (!found)
+        out(fp, "No grade records found.\n");
 
     out(fp, "\nSemester GPA:\n");
     out(fp, "Semester Courses Credits SGPA\n");
@@ -490,7 +543,8 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
         }
         registration = registration->nxt;
     }
-    if (!found) out(fp, "No active registrations or waitlists.\n");
+    if (!found)
+        out(fp, "No active registrations or waitlists.\n");
 
     out(fp, "\nRegistration Requests:\n");
     found = 0;
@@ -506,7 +560,8 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
         }
         request = request->nxt;
     }
-    if (!found) out(fp, "No registration requests.\n");
+    if (!found)
+        out(fp, "No registration requests.\n");
 
     out(fp, "\nSection Requests:\n");
     found = 0;
@@ -516,15 +571,15 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
         {
             snprintf(buf, sizeof(buf), "%s | Preferred: %s | Alternative: %s | %s\n",
                      sectionRequest->requestID, sectionRequest->preferredSection,
-                     sectionRequest->alternativeSection[0] == '\0' ? "-" :
-                         sectionRequest->alternativeSection,
+                     sectionRequest->alternativeSection[0] == '\0' ? "-" : sectionRequest->alternativeSection,
                      sectionRequest->status);
             out(fp, buf);
             found = 1;
         }
         sectionRequest = sectionRequest->nxt;
     }
-    if (!found) out(fp, "No section requests.\n");
+    if (!found)
+        out(fp, "No section requests.\n");
 }
 
 void reportStudentAcademicRecord(void)
@@ -541,30 +596,224 @@ void reportStudentAcademicRecord(void)
         return;
     }
     fp = openReport("STUDENT ACADEMIC REPORT");
-    if (fp == NULL) return;
+    if (fp == NULL)
+        return;
     writeStudentAcademicReport(fp, student);
     closeReport(fp);
 }
 
-void viewAdvisorStudentAcademicReport(const char *advisorID)
+int viewAdvisorStudentAcademicReport(const char *advisorID)
 {
     char studentID[21];
     Student *student;
+    FILE *fp;
 
     readToken("Enter assigned Student ID: ", studentID, 20);
     student = findStudentByID(studentID);
     if (student == NULL)
     {
         printError("Student not found.");
-        return;
+        return 0;
     }
     if (strcmp(student->advisorID, advisorID) != 0)
     {
         printError("You can only view reports for your assigned students.");
-        return;
+        return 0;
     }
-    printf("\n========== ASSIGNED STUDENT ACADEMIC REPORT ==========\n");
-    writeStudentAcademicReport(NULL, student);
+    fp = openReport("ASSIGNED STUDENT ACADEMIC REPORT");
+    if (fp == NULL)
+        return 0;
+    writeStudentAcademicReport(fp, student);
+    closeReport(fp);
+    return 1;
+}
+
+static int viewAdvisorAssignedStudentSummary(const char *advisorID)
+{
+    FILE *fp = openReport("ASSIGNED STUDENTS' ACADEMIC SUMMARY");
+    Student *student = studentHead;
+    char buf[256];
+    int count = 0;
+
+    if (fp == NULL)
+        return 0;
+    out(fp, "Student ID   Name                 Sem  SGPA   CGPA\n");
+    while (student != NULL)
+    {
+        if (strcmp(student->advisorID, advisorID) == 0)
+        {
+            float semesterGpa;
+            float cumulativeGpa;
+            float credits;
+            int courseCount;
+            char sgpaText[16];
+            char cgpaText[16];
+            int hasSemesterGpa = calculateSemesterGPA(
+                student->studentID, student->currentSemester,
+                &semesterGpa, &credits, &courseCount);
+            int hasCumulativeGpa = calculateCumulativeGPA(
+                student->studentID, &cumulativeGpa, &credits, &courseCount);
+
+            if (hasSemesterGpa)
+                snprintf(sgpaText, sizeof(sgpaText), "%.2f", semesterGpa);
+            else
+                strcpy(sgpaText, "N/A");
+            if (hasCumulativeGpa)
+                snprintf(cgpaText, sizeof(cgpaText), "%.2f", cumulativeGpa);
+            else
+                strcpy(cgpaText, "N/A");
+            snprintf(buf, sizeof(buf), "%-12s %-20.20s %3d  %-6s %-6s\n",
+                     student->studentID, student->name,
+                     student->currentSemester, sgpaText, cgpaText);
+            out(fp, buf);
+            count++;
+        }
+        student = student->nxt;
+    }
+    if (count == 0)
+        out(fp, "No assigned students found.\n");
+    snprintf(buf, sizeof(buf), "Total Assigned Students: %d\n", count);
+    out(fp, buf);
+    closeReport(fp);
+    return 1;
+}
+
+static int viewAdvisorRegistrationAndRequestReport(const char *advisorID)
+{
+    FILE *fp = openReport("ASSIGNED STUDENTS' REGISTRATION & REQUEST REPORT");
+    Student *student = studentHead;
+    char buf[512];
+    int assignedCount = 0;
+
+    if (fp == NULL)
+        return 0;
+    while (student != NULL)
+    {
+        if (strcmp(student->advisorID, advisorID) == 0)
+        {
+            Registration *registration = registrationHead;
+            RegistrationRequest *registrationRequest = registrationRequestHead;
+            SectionRequest *sectionRequest = sectionRequestHead;
+            int foundRegistration = 0;
+            int foundRegistrationRequest = 0;
+            int foundSectionRequest = 0;
+
+            snprintf(buf, sizeof(buf), "\nStudent: %s | %s\n",
+                     student->studentID, student->name);
+            out(fp, buf);
+            out(fp, "Active Registrations and Waitlists:\n");
+            while (registration != NULL)
+            {
+                if (strcmp(registration->studentID, student->studentID) == 0 &&
+                    (strcmp(registration->status, "REGISTERED") == 0 ||
+                     strcmp(registration->status, "WAITING") == 0))
+                {
+                    snprintf(buf, sizeof(buf), "  %s | Section: %s | Status: %s\n",
+                             registration->courseCode, registration->section,
+                             registration->status);
+                    out(fp, buf);
+                    foundRegistration = 1;
+                }
+                registration = registration->nxt;
+            }
+            if (!foundRegistration)
+                out(fp, "  No active registrations or waitlists.\n");
+
+            out(fp, "Registration Requests:\n");
+            while (registrationRequest != NULL)
+            {
+                if (strcmp(registrationRequest->studentID, student->studentID) == 0)
+                {
+                    snprintf(buf, sizeof(buf), "  %s | %s | Semester %d | Status: %s\n",
+                             registrationRequest->requestID,
+                             registrationRequest->courseCode,
+                             registrationRequest->semester,
+                             registrationRequest->status);
+                    out(fp, buf);
+                    foundRegistrationRequest = 1;
+                }
+                registrationRequest = registrationRequest->nxt;
+            }
+            if (!foundRegistrationRequest)
+                out(fp, "  No registration requests.\n");
+
+            out(fp, "Section Requests and Offers:\n");
+            while (sectionRequest != NULL)
+            {
+                if (strcmp(sectionRequest->studentID, student->studentID) == 0)
+                {
+                    snprintf(buf, sizeof(buf),
+                             "  %s | Preferred: %s | Alternative: %s | Status: %s\n",
+                             sectionRequest->requestID,
+                             sectionRequest->preferredSection,
+                             sectionRequest->alternativeSection[0] == '\0'
+                                 ? "-"
+                                 : sectionRequest->alternativeSection,
+                             sectionRequest->status);
+                    out(fp, buf);
+                    foundSectionRequest = 1;
+                }
+                sectionRequest = sectionRequest->nxt;
+            }
+            if (!foundSectionRequest)
+                out(fp, "  No section requests or offers.\n");
+
+            assignedCount++;
+        }
+        student = student->nxt;
+    }
+    if (assignedCount == 0)
+        out(fp, "No assigned students found.\n");
+    closeReport(fp);
+    return 1;
+}
+
+void viewAdvisorReports(const char *advisorID)
+{
+    int choice;
+    int lastAdvisorReportAvailable = 0;
+
+    while (1)
+    {
+        printf("\n========== ADVISOR REPORTS MENU ==========\n");
+        printf("1. Assigned Student Academic Report\n");
+        printf("2. Assigned Students' Academic Summary\n");
+        printf("3. Registration & Section Request Report\n");
+        printf("4. Export Last Report\n");
+        printf("0. Back\n");
+        choice = readInt("Enter choice: ");
+
+        switch (choice)
+        {
+        case 1:
+            lastAdvisorReportAvailable = viewAdvisorStudentAcademicReport(advisorID);
+            break;
+        case 2:
+            lastAdvisorReportAvailable =
+                viewAdvisorAssignedStudentSummary(advisorID);
+            break;
+        case 3:
+            lastAdvisorReportAvailable =
+                viewAdvisorRegistrationAndRequestReport(advisorID);
+            break;
+        case 4:
+            if (!lastAdvisorReportAvailable)
+            {
+                printError("Generate an advisor report before exporting.");
+                break;
+            }
+            {
+                char name[101];
+                readLine("Enter export file name (without .txt): ", name, sizeof(name));
+                exportReport(name);
+            }
+            break;
+        case 0:
+            return;
+        default:
+            printError("Invalid choice!");
+        }
+    }
 }
 
 void viewStudentAcademicReport(const char *studentID)
@@ -591,28 +840,46 @@ void viewReports()
         printf("4. Advisor Workload\n");
         printf("5. Unassigned Students\n");
         printf("6. Advisor Detail\n");
-        printf("7. Data Integrity\n");
-        printf("8. Course/Registration Summary\n");
-        printf("9. Section & Request Summary\n");
-        printf("10. Registration History\n");
+        printf("7. Course/Registration Summary\n");
+        printf("8. Section & Request Summary\n");
+        printf("9. Registration History\n");
+        printf("10. Student Academic Report\n");
         printf("11. Export Last Report\n");
-        printf("12. Student Academic Report\n");
         printf("0. Back\n");
         choice = readInt("Enter choice: ");
 
         switch (choice)
         {
-        case 1: reportSystemSummary(); break;
-        case 2: reportAllStudents(); break;
-        case 3: reportStudentsByBatchSection(); break;
-        case 4: reportAdvisorWorkload(); break;
-        case 5: reportUnassignedStudents(); break;
-        case 6: reportAdvisorDetail(); break;
-        case 7: reportDataIntegrity(); break;
-        case 8: reportCourseRegistrationSummary(); break;
-        case 9: reportSectionSummary(); break;
-        case 10: reportRegistrationHistory(); break;
-        case 12: reportStudentAcademicRecord(); break;
+        case 1:
+            reportSystemSummary();
+            break;
+        case 2:
+            reportAllStudents();
+            break;
+        case 3:
+            reportStudentsByBatchSection();
+            break;
+        case 4:
+            reportAdvisorWorkload();
+            break;
+        case 5:
+            reportUnassignedStudents();
+            break;
+        case 6:
+            reportAdvisorDetail();
+            break;
+        case 7:
+            reportCourseRegistrationSummary();
+            break;
+        case 8:
+            reportSectionSummary();
+            break;
+        case 9:
+            reportRegistrationHistory();
+            break;
+        case 10:
+            reportStudentAcademicRecord();
+            break;
         case 11:
         {
             char name[101];
@@ -620,8 +887,10 @@ void viewReports()
             exportReport(name);
             break;
         }
-        case 0: return;
-        default: printError("Invalid choice!");
+        case 0:
+            return;
+        default:
+            printError("Invalid choice!");
         }
     }
 }

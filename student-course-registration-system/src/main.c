@@ -1376,7 +1376,7 @@ void advisorPanel(char advisorID[])
         printf("6. Manage Registration\n");
         printf("\n---------- SECTION MANAGEMENT ----------\n");
         printf("7. Manage Section Requests\n");
-        printf("8. View Assigned Student Academic Report\n");
+        printf("\n8. View Reports\n");
         printf("\n0. Logout\n");
 
         choice = readInt("\nEnter your choice: ");
@@ -1456,7 +1456,7 @@ void advisorPanel(char advisorID[])
             break;
 
         case 8:
-            viewAdvisorStudentAcademicReport(advisorID);
+            viewAdvisorReports(advisorID);
             break;
 
         case 0:
