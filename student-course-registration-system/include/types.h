@@ -29,6 +29,7 @@ typedef struct Student
     char phone[21];
     char advisorID[51];
     int    advisorFixed;   /* 1 = advisor assigned at 1st semester; admin must override to reassign */
+    int    feeCleared;     /* 1 = registration fee cleared for current semester; 0 = not cleared */
     char password[101];
     struct Student *nxt;
 } Student;

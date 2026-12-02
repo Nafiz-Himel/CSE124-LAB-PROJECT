@@ -83,7 +83,6 @@ void viewRegistrationHistoryForStudent(const char *studentID);
 void submitRegistrationRequest(const char *studentID);
 void viewRegistrationRequestStatus(const char *studentID);
 void manageRegistrationRequestsForAdvisor(const char *advisorID);
-void viewAllRegistrationRequests();
 void respondToAdvisorSuggestion(const char *studentID);
 
 float countRegisteredCredits(const char *studentID);

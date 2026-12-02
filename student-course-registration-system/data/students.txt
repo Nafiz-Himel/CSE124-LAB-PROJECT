@@ -1,144 +1,144 @@
-261-15-001|Tanvir Ahmed Rahman|71|71_A|1|261-15-001@diu.edu.bd|01000000001|-|0|student001
-261-15-002|Nusrat Akter Uddin|71|71_B|2|261-15-002@diu.edu.bd|01000000002|ADV002|0|student002
-261-15-003|Sajid Uddin Khatun|71|71_C|3|261-15-003@diu.edu.bd|01000000003|ADV003|0|student003
-261-15-004|Farhana Alam Islam|71|71_D|4|261-15-004@diu.edu.bd|01000000004|ADV004|0|student004
-261-15-005|Rakib Siddique Alam|71|71_E|5|261-15-005@diu.edu.bd|01000000005|ADV001|0|student005
-261-15-006|Tasnim Parvin Sarkar|71|71_F|6|261-15-006@diu.edu.bd|01000000006|ADV002|0|student006
-261-15-007|Mahmud Mia Hossain|71|71_G|7|261-15-007@diu.edu.bd|01000000007|ADV003|0|student007
-261-15-008|Lamia Islam Hasan|71|71_H|8|261-15-008@diu.edu.bd|01000000008|ADV004|0|student008
-261-15-009|Nafis Rahman Mollah|71|71_I|9|261-15-009@diu.edu.bd|01000000009|ADV001|0|student009
-261-15-010|Sumaiya Begum Ahmed|71|71_J|10|261-15-010@diu.edu.bd|01000000010|ADV002|0|student010
-261-15-011|Arif Hasan Karim|71|71_A|11|261-15-011@diu.edu.bd|01000000011|ADV003|0|student011
-261-15-012|Mithila Jahan Talukder|71|71_B|12|261-15-012@diu.edu.bd|01000000012|ADV004|0|student012
-261-15-013|Tariq Mahmud Akter|71|71_C|1|261-15-013@diu.edu.bd|01000000013|-|0|student013
-261-15-014|Jannat Banu Siddique|71|71_D|2|261-15-014@diu.edu.bd|01000000014|ADV002|0|student014
-261-15-015|Ashraful Hossain Bhuiyan|71|71_E|3|261-15-015@diu.edu.bd|01000000015|ADV003|0|student015
-261-15-016|Meherun Khan Khan|71|71_F|4|261-15-016@diu.edu.bd|01000000016|ADV004|0|student016
-261-15-017|Fahim Chowdhury Mia|71|71_G|5|261-15-017@diu.edu.bd|01000000017|ADV001|0|student017
-261-15-018|Sabrina Karim Mondal|71|71_H|6|261-15-018@diu.edu.bd|01000000018|ADV002|0|student018
-261-15-019|Shakib Ali Chowdhury|71|71_I|7|261-15-019@diu.edu.bd|01000000019|ADV003|0|student019
-261-15-020|Raisa Khatun Begum|71|71_J|8|261-15-020@diu.edu.bd|01000000020|ADV004|0|student020
-261-15-021|Imran Ahmed Rahman|71|71_A|9|261-15-021@diu.edu.bd|01000000021|ADV001|0|student021
-261-15-022|Farzana Akter Uddin|71|71_B|10|261-15-022@diu.edu.bd|01000000022|ADV002|0|student022
-261-15-023|Zayed Uddin Khatun|71|71_C|11|261-15-023@diu.edu.bd|01000000023|ADV003|0|student023
-261-15-024|Tanjila Alam Islam|71|71_D|12|261-15-024@diu.edu.bd|01000000024|ADV004|0|student024
-261-15-025|Rohan Siddique Alam|71|71_E|1|261-15-025@diu.edu.bd|01000000025|-|0|student025
-261-15-026|Anika Parvin Sarkar|71|71_F|2|261-15-026@diu.edu.bd|01000000026|ADV002|0|student026
-261-15-027|Shuvo Mia Hossain|71|71_G|3|261-15-027@diu.edu.bd|01000000027|ADV003|0|student027
-261-15-028|Priyanka Islam Hasan|71|71_H|4|261-15-028@diu.edu.bd|01000000028|ADV004|0|student028
-261-15-029|Asif Rahman Mollah|71|71_I|5|261-15-029@diu.edu.bd|01000000029|ADV001|0|student029
-261-15-030|Maliha Begum Ahmed|71|71_J|6|261-15-030@diu.edu.bd|01000000030|ADV002|0|student030
-261-15-031|Nadim Hasan Karim|71|71_A|7|261-15-031@diu.edu.bd|01000000031|ADV003|0|student031
-261-15-032|Tahsin Jahan Talukder|71|71_B|8|261-15-032@diu.edu.bd|01000000032|ADV004|0|student032
-261-15-033|Salman Mahmud Akter|71|73_C|9|261-15-033@diu.edu.bd|01000000033|ADV001|0|student033
-261-15-034|Nabila Banu Siddique|71|71_D|10|261-15-034@diu.edu.bd|01000000034|ADV002|0|student034
-261-15-035|Hasib Hossain Bhuiyan|71|71_E|11|261-15-035@diu.edu.bd|01000000035|ADV003|0|student035
-261-15-036|Afia Khan Khan|71|71_F|12|261-15-036@diu.edu.bd|01000000036|ADV004|0|student036
-261-15-037|Rayhan Chowdhury Mia|71|71_G|1|261-15-037@diu.edu.bd|01000000037|-|0|student037
-261-15-038|Sadia Karim Mondal|71|71_H|2|261-15-038@diu.edu.bd|01000000038|ADV002|0|student038
-261-15-039|Kamrul Ali Chowdhury|71|71_I|3|261-15-039@diu.edu.bd|01000000039|ADV003|0|student039
-261-15-040|Faria Khatun Begum|71|71_J|4|261-15-040@diu.edu.bd|01000000040|ADV004|0|student040
-261-15-041|Mehedi Hossain|72|72_A|1|261-15-041@diu.edu.bd|01000000041|-|0|student041
-261-15-042|Mim Uddin|72|72_B|2|261-15-042@diu.edu.bd|01000000042|ADV006|0|student042
-261-15-043|Shafiq Mia|72|72_C|3|261-15-043@diu.edu.bd|01000000043|ADV007|0|student043
-261-15-044|Tania Talukder|72|72_D|4|261-15-044@diu.edu.bd|01000000044|ADV008|0|student044
-261-15-045|Parvez Hossain|72|72_E|5|261-15-045@diu.edu.bd|01000000045|ADV005|0|student045
-261-15-046|Sharmin Uddin|72|72_F|6|261-15-046@diu.edu.bd|01000000046|ADV006|0|student046
-261-15-047|Rifat Mia|72|72_G|7|261-15-047@diu.edu.bd|01000000047|ADV007|0|student047
-261-15-048|Labiba Talukder|72|72_H|8|261-15-048@diu.edu.bd|01000000048|ADV008|0|student048
-261-15-049|Emon Hossain|72|72_I|9|261-15-049@diu.edu.bd|01000000049|ADV005|0|student049
-261-15-050|Samira Uddin|72|72_J|10|261-15-050@diu.edu.bd|01000000050|ADV006|0|student050
-261-15-051|Touhid Mia|72|72_A|11|261-15-051@diu.edu.bd|01000000051|ADV007|0|student051
-261-15-052|Nipa Talukder|72|72_B|12|261-15-052@diu.edu.bd|01000000052|ADV008|0|student052
-261-15-053|Masud Hossain|72|72_C|1|261-15-053@diu.edu.bd|01000000053|-|0|student053
-261-15-054|Orpa Uddin|72|72_D|2|261-15-054@diu.edu.bd|01000000054|ADV006|0|student054
-261-15-055|Sohel Mia|72|72_E|3|261-15-055@diu.edu.bd|01000000055|ADV007|0|student055
-261-15-056|Ruma Talukder|72|72_F|4|261-15-056@diu.edu.bd|01000000056|ADV008|0|student056
-261-15-057|Alamin Hossain|72|72_G|5|261-15-057@diu.edu.bd|01000000057|ADV005|0|student057
-261-15-058|Dina Uddin|72|72_H|6|261-15-058@diu.edu.bd|01000000058|ADV006|0|student058
-261-15-059|Mahbub Mia|72|72_I|7|261-15-059@diu.edu.bd|01000000059|ADV007|0|student059
-261-15-060|Suborna Talukder|72|72_J|8|261-15-060@diu.edu.bd|01000000060|ADV008|0|student060
-261-15-061|Tushar Hossain|72|72_A|9|261-15-061@diu.edu.bd|01000000061|ADV005|0|student061
-261-15-062|Bristy Uddin|72|72_B|10|261-15-062@diu.edu.bd|01000000062|ADV006|0|student062
-261-15-063|Zahid Mia|72|72_C|11|261-15-063@diu.edu.bd|01000000063|ADV007|0|student063
-261-15-064|Mahi Talukder|72|72_D|12|261-15-064@diu.edu.bd|01000000064|ADV008|0|student064
-261-15-065|Saiful Hossain|72|72_E|1|261-15-065@diu.edu.bd|01000000065|-|0|student065
-261-15-066|Fairooz Uddin|72|72_F|2|261-15-066@diu.edu.bd|01000000066|ADV006|0|student066
-261-15-067|Bappy Mia|72|72_G|3|261-15-067@diu.edu.bd|01000000067|ADV007|0|student067
-261-15-068|Nusrat Jahan Talukder|72|72_H|4|261-15-068@diu.edu.bd|01000000068|ADV008|0|student068
-261-15-069|Sohan Hossain|72|72_I|5|261-15-069@diu.edu.bd|01000000069|ADV005|0|student069
-261-15-070|Tasfia Uddin|72|72_J|6|261-15-070@diu.edu.bd|01000000070|ADV006|0|student070
-261-15-071|Jubayer Mia|72|72_A|7|261-15-071@diu.edu.bd|01000000071|ADV007|0|student071
-261-15-072|Afsana Talukder|72|72_B|8|261-15-072@diu.edu.bd|01000000072|ADV008|0|student072
-261-15-073|Nabil Hossain|72|72_C|9|261-15-073@diu.edu.bd|01000000073|ADV005|0|student073
-261-15-074|Shaila Uddin|72|72_D|10|261-15-074@diu.edu.bd|01000000074|ADV006|0|student074
-261-15-075|Reza Mia|72|72_E|11|261-15-075@diu.edu.bd|01000000075|ADV007|0|student075
-261-15-076|Sultana Talukder|72|72_F|12|261-15-076@diu.edu.bd|01000000076|ADV008|0|student076
-261-15-077|Kawsar Hossain|72|72_G|1|261-15-077@diu.edu.bd|01000000077|-|0|student077
-261-15-078|Mouri Uddin|72|72_H|2|261-15-078@diu.edu.bd|01000000078|ADV006|0|student078
-261-15-079|Yeasin Mia|72|72_I|3|261-15-079@diu.edu.bd|01000000079|ADV007|0|student079
-261-15-080|Roshni Talukder|72|72_J|4|261-15-080@diu.edu.bd|01000000080|ADV008|0|student080
-261-15-081|Faisal Hossain|73|73_A|1|261-15-081@diu.edu.bd|01000000081|-|0|student081
-261-15-082|Rimi Uddin|73|73_B|2|261-15-082@diu.edu.bd|01000000082|ADV010|0|student082
-261-15-083|Habib Mia|73|73_C|3|261-15-083@diu.edu.bd|01000000083|ADV011|0|student083
-261-15-084|Adiba Talukder|73|73_D|4|261-15-084@diu.edu.bd|01000000084|ADV012|0|student084
-261-15-085|Ashik Hossain|73|73_E|5|261-15-085@diu.edu.bd|01000000085|ADV009|0|student085
-261-15-086|Sonia Uddin|73|73_F|6|261-15-086@diu.edu.bd|01000000086|ADV010|0|student086
-261-15-087|Mamun Mia|73|73_G|7|261-15-087@diu.edu.bd|01000000087|ADV011|0|student087
-261-15-088|Lubna Talukder|73|73_H|8|261-15-088@diu.edu.bd|01000000088|ADV012|0|student088
-261-15-089|Shaon Hossain|73|73_I|9|261-15-089@diu.edu.bd|01000000089|ADV009|0|student089
-261-15-090|Farah Uddin|73|73_J|10|261-15-090@diu.edu.bd|01000000090|ADV010|0|student090
-261-15-091|Munna Mia|73|73_A|11|261-15-091@diu.edu.bd|01000000091|ADV011|0|student091
-261-15-092|Toma Talukder|73|73_B|12|261-15-092@diu.edu.bd|01000000092|ADV012|0|student092
-261-15-093|Rubel Hossain|73|73_C|1|261-15-093@diu.edu.bd|01000000093|-|0|student093
-261-15-094|Oishi Uddin|73|73_D|2|261-15-094@diu.edu.bd|01000000094|ADV010|0|student094
-261-15-095|Sakibul Mia|73|73_E|3|261-15-095@diu.edu.bd|01000000095|ADV011|0|student095
-261-15-096|Zarin Talukder|73|73_F|4|261-15-096@diu.edu.bd|01000000096|ADV012|0|student096
-261-15-097|Maruf Hossain|73|73_G|5|261-15-097@diu.edu.bd|01000000097|ADV009|0|student097
-261-15-098|Nishat Uddin|73|73_H|6|261-15-098@diu.edu.bd|01000000098|ADV010|0|student098
-261-15-099|Shihab Mia|73|73_I|7|261-15-099@diu.edu.bd|01000000099|ADV011|0|student099
-261-15-100|Tumpa Talukder|73|73_J|8|261-15-100@diu.edu.bd|01000000100|ADV012|0|student100
-261-15-101|Akash Hossain|73|73_A|9|261-15-101@diu.edu.bd|01000000101|ADV009|0|student101
-261-15-102|Ritu Uddin|73|73_B|10|261-15-102@diu.edu.bd|01000000102|ADV010|0|student102
-261-15-103|Siam Mia|73|73_C|11|261-15-103@diu.edu.bd|01000000103|ADV011|0|student103
-261-15-104|Purnima Talukder|73|73_D|12|261-15-104@diu.edu.bd|01000000104|ADV012|0|student104
-261-15-105|Joy Hossain|73|73_E|1|261-15-105@diu.edu.bd|01000000105|-|0|student105
-261-15-106|Nadia Uddin|73|73_F|2|261-15-106@diu.edu.bd|01000000106|ADV010|0|student106
-261-15-107|Kazi Mia|73|73_G|3|261-15-107@diu.edu.bd|01000000107|ADV011|0|student107
-261-15-108|Moumita Talukder|73|73_H|4|261-15-108@diu.edu.bd|01000000108|ADV012|0|student108
-261-15-109|Dipu Hossain|73|73_I|5|261-15-109@diu.edu.bd|01000000109|ADV009|0|student109
-261-15-110|Shampa Uddin|73|73_J|6|261-15-110@diu.edu.bd|01000000110|ADV010|0|student110
-261-15-111|Rony Mia|73|73_A|7|261-15-111@diu.edu.bd|01000000111|ADV011|0|student111
-261-15-112|Bindu Talukder|73|73_B|8|261-15-112@diu.edu.bd|01000000112|ADV012|0|student112
-261-15-113|Ayan Hossain|73|73_C|9|261-15-113@diu.edu.bd|01000000113|ADV009|0|student113
-261-15-114|Mitu Uddin|73|73_D|10|261-15-114@diu.edu.bd|01000000114|ADV010|0|student114
-261-15-115|Sajib Mia|73|73_E|11|261-15-115@diu.edu.bd|01000000115|ADV011|0|student115
-261-15-116|Kaniz Talukder|73|73_F|12|261-15-116@diu.edu.bd|01000000116|ADV012|0|student116
-261-15-117|Palash Hossain|73|73_G|1|261-15-117@diu.edu.bd|01000000117|-|0|student117
-261-15-118|Esha Uddin|73|73_H|2|261-15-118@diu.edu.bd|01000000118|ADV010|0|student118
-261-15-119|Rahat Mia|73|73_I|3|261-15-119@diu.edu.bd|01000000119|ADV011|0|student120
-261-15-120|Tithi Talukder|73|73_J|4|261-15-120@diu.edu.bd|01000000120|ADV012|0|student120
-261-15-121|Tanmoy Hossain|73|73_A|1|261-15-121@diu.edu.bd|01000000121|-|0|student121
-261-15-122|Lopa Uddin|73|73_B|2|261-15-122@diu.edu.bd|01000000122|ADV010|0|student122
-261-15-123|Arnob Mia|73|73_C|3|261-15-123@diu.edu.bd|01000000123|ADV011|0|student123
-261-15-124|Mehnaz Talukder|73|73_D|4|261-15-124@diu.edu.bd|01000000124|ADV012|0|student124
-261-15-125|Nazmul Hossain|73|73_E|5|261-15-125@diu.edu.bd|01000000125|ADV009|0|student125
-261-15-126|Sinthia Uddin|73|73_F|6|261-15-126@diu.edu.bd|01000000126|ADV010|0|student126
-261-15-127|Rashed Mia|73|73_G|7|261-15-127@diu.edu.bd|01000000127|ADV011|0|student127
-261-15-128|Farida Talukder|73|73_H|8|261-15-128@diu.edu.bd|01000000128|ADV012|0|student128
-261-15-129|Hasanul Hossain|73|73_I|9|261-15-129@diu.edu.bd|01000000129|ADV009|0|student129
-261-15-130|Rumana Uddin|73|73_J|10|261-15-130@diu.edu.bd|01000000130|ADV010|0|student130
-261-15-131|Shadman Mia|73|73_A|11|261-15-131@diu.edu.bd|01000000131|ADV011|0|student131
-261-15-132|Khadija Talukder|73|73_B|12|261-15-132@diu.edu.bd|01000000132|ADV012|0|student132
-261-15-133|Muntasir Hossain|73|73_C|1|261-15-133@diu.edu.bd|01000000133|-|0|student133
-261-15-134|Jui Uddin|73|73_D|2|261-15-134@diu.edu.bd|01000000134|ADV010|0|student134
-261-15-135|Sajjad Mia|73|73_E|3|261-15-135@diu.edu.bd|01000000135|ADV011|0|student135
-261-15-136|Samia Talukder|73|73_F|4|261-15-136@diu.edu.bd|01000000136|ADV012|0|student136
-261-15-137|Zahin Hossain|73|73_G|5|261-15-137@diu.edu.bd|01000000137|ADV009|0|student137
-261-15-138|Ananya Uddin|73|73_H|6|261-15-138@diu.edu.bd|01000000138|ADV010|0|student138
-261-15-139|Towfiq Mia|73|73_I|7|261-15-139@diu.edu.bd|01000000139|ADV011|0|student140
-261-15-140|Sraboni Talukder|73|73_J|8|261-15-140@diu.edu.bd|01000000140|ADV012|0|student140
-261-15-141|Abrar Hossain|73|73_A|9|261-15-141@diu.edu.bd|01000000141|ADV009|0|student141
-261-15-142|Mahfuza Uddin|73|73_B|10|261-15-142@diu.edu.bd|01000000142|ADV010|0|student142
-261-15-143|Niamul Mia|73|73_C|11|261-15-143@diu.edu.bd|01000000143|ADV011|0|student143
-261-15-144|Tanjim Talukder|73|73_D|12|261-15-144@diu.edu.bd|01000000144|ADV012|0|student144
+261-15-001|Tanvir Ahmed Rahman|71|71_A|1|261-15-001@diu.edu.bd|01000000001|-|0|student001|0
+261-15-002|Nusrat Akter Uddin|71|71_B|2|261-15-002@diu.edu.bd|01000000002|ADV002|0|student002|0
+261-15-003|Sajid Uddin Khatun|71|71_C|3|261-15-003@diu.edu.bd|01000000003|ADV003|0|student003|0
+261-15-004|Farhana Alam Islam|71|71_D|4|261-15-004@diu.edu.bd|01000000004|ADV004|0|student004|0
+261-15-005|Rakib Siddique Alam|71|71_E|5|261-15-005@diu.edu.bd|01000000005|ADV001|0|student005|0
+261-15-006|Tasnim Parvin Sarkar|71|71_F|6|261-15-006@diu.edu.bd|01000000006|ADV002|0|student006|0
+261-15-007|Mahmud Mia Hossain|71|71_G|7|261-15-007@diu.edu.bd|01000000007|ADV003|0|student007|0
+261-15-008|Lamia Islam Hasan|71|71_H|8|261-15-008@diu.edu.bd|01000000008|ADV004|0|student008|0
+261-15-009|Nafis Rahman Mollah|71|71_I|9|261-15-009@diu.edu.bd|01000000009|ADV001|0|student009|0
+261-15-010|Sumaiya Begum Ahmed|71|71_J|10|261-15-010@diu.edu.bd|01000000010|ADV002|0|student010|0
+261-15-011|Arif Hasan Karim|71|71_A|11|261-15-011@diu.edu.bd|01000000011|ADV003|0|student011|0
+261-15-012|Mithila Jahan Talukder|71|71_B|12|261-15-012@diu.edu.bd|01000000012|ADV004|0|student012|0
+261-15-013|Tariq Mahmud Akter|71|71_C|1|261-15-013@diu.edu.bd|01000000013|-|0|student013|0
+261-15-014|Jannat Banu Siddique|71|71_D|2|261-15-014@diu.edu.bd|01000000014|ADV002|0|student014|0
+261-15-015|Ashraful Hossain Bhuiyan|71|71_E|3|261-15-015@diu.edu.bd|01000000015|ADV003|0|student015|0
+261-15-016|Meherun Khan Khan|71|71_F|4|261-15-016@diu.edu.bd|01000000016|ADV004|0|student016|0
+261-15-017|Fahim Chowdhury Mia|71|71_G|5|261-15-017@diu.edu.bd|01000000017|ADV001|0|student017|0
+261-15-018|Sabrina Karim Mondal|71|71_H|6|261-15-018@diu.edu.bd|01000000018|ADV002|0|student018|0
+261-15-019|Shakib Ali Chowdhury|71|71_I|7|261-15-019@diu.edu.bd|01000000019|ADV003|0|student019|0
+261-15-020|Raisa Khatun Begum|71|71_J|8|261-15-020@diu.edu.bd|01000000020|ADV004|0|student020|0
+261-15-021|Imran Ahmed Rahman|71|71_A|9|261-15-021@diu.edu.bd|01000000021|ADV001|0|student021|0
+261-15-022|Farzana Akter Uddin|71|71_B|10|261-15-022@diu.edu.bd|01000000022|ADV002|0|student022|0
+261-15-023|Zayed Uddin Khatun|71|71_C|11|261-15-023@diu.edu.bd|01000000023|ADV003|0|student023|0
+261-15-024|Tanjila Alam Islam|71|71_D|12|261-15-024@diu.edu.bd|01000000024|ADV004|0|student024|0
+261-15-025|Rohan Siddique Alam|71|71_E|1|261-15-025@diu.edu.bd|01000000025|-|0|student025|0
+261-15-026|Anika Parvin Sarkar|71|71_F|2|261-15-026@diu.edu.bd|01000000026|ADV002|0|student026|0
+261-15-027|Shuvo Mia Hossain|71|71_G|3|261-15-027@diu.edu.bd|01000000027|ADV003|0|student027|0
+261-15-028|Priyanka Islam Hasan|71|71_H|4|261-15-028@diu.edu.bd|01000000028|ADV004|0|student028|0
+261-15-029|Asif Rahman Mollah|71|71_I|5|261-15-029@diu.edu.bd|01000000029|ADV001|0|student029|0
+261-15-030|Maliha Begum Ahmed|71|71_J|6|261-15-030@diu.edu.bd|01000000030|ADV002|0|student030|0
+261-15-031|Nadim Hasan Karim|71|71_A|7|261-15-031@diu.edu.bd|01000000031|ADV003|0|student031|0
+261-15-032|Tahsin Jahan Talukder|71|71_B|8|261-15-032@diu.edu.bd|01000000032|ADV004|0|student032|0
+261-15-033|Salman Mahmud Akter|71|73_C|9|261-15-033@diu.edu.bd|01000000033|ADV001|0|student033|0
+261-15-034|Nabila Banu Siddique|71|71_D|10|261-15-034@diu.edu.bd|01000000034|ADV002|0|student034|0
+261-15-035|Hasib Hossain Bhuiyan|71|71_E|11|261-15-035@diu.edu.bd|01000000035|ADV003|0|student035|0
+261-15-036|Afia Khan Khan|71|71_F|12|261-15-036@diu.edu.bd|01000000036|ADV004|0|student036|0
+261-15-037|Rayhan Chowdhury Mia|71|71_G|1|261-15-037@diu.edu.bd|01000000037|-|0|student037|0
+261-15-038|Sadia Karim Mondal|71|71_H|2|261-15-038@diu.edu.bd|01000000038|ADV002|0|student038|0
+261-15-039|Kamrul Ali Chowdhury|71|71_I|3|261-15-039@diu.edu.bd|01000000039|ADV003|0|student039|0
+261-15-040|Faria Khatun Begum|71|71_J|4|261-15-040@diu.edu.bd|01000000040|ADV004|0|student040|0
+261-15-041|Mehedi Hossain|72|72_A|1|261-15-041@diu.edu.bd|01000000041|-|0|student041|0
+261-15-042|Mim Uddin|72|72_B|2|261-15-042@diu.edu.bd|01000000042|ADV006|0|student042|0
+261-15-043|Shafiq Mia|72|72_C|3|261-15-043@diu.edu.bd|01000000043|ADV007|0|student043|0
+261-15-044|Tania Talukder|72|72_D|4|261-15-044@diu.edu.bd|01000000044|ADV008|0|student044|0
+261-15-045|Parvez Hossain|72|72_E|5|261-15-045@diu.edu.bd|01000000045|ADV005|0|student045|0
+261-15-046|Sharmin Uddin|72|72_F|6|261-15-046@diu.edu.bd|01000000046|ADV006|0|student046|0
+261-15-047|Rifat Mia|72|72_G|7|261-15-047@diu.edu.bd|01000000047|ADV007|0|student047|0
+261-15-048|Labiba Talukder|72|72_H|8|261-15-048@diu.edu.bd|01000000048|ADV008|0|student048|0
+261-15-049|Emon Hossain|72|72_I|9|261-15-049@diu.edu.bd|01000000049|ADV005|0|student049|0
+261-15-050|Samira Uddin|72|72_J|10|261-15-050@diu.edu.bd|01000000050|ADV006|0|student050|0
+261-15-051|Touhid Mia|72|72_A|11|261-15-051@diu.edu.bd|01000000051|ADV007|0|student051|0
+261-15-052|Nipa Talukder|72|72_B|12|261-15-052@diu.edu.bd|01000000052|ADV008|0|student052|0
+261-15-053|Masud Hossain|72|72_C|1|261-15-053@diu.edu.bd|01000000053|-|0|student053|0
+261-15-054|Orpa Uddin|72|72_D|2|261-15-054@diu.edu.bd|01000000054|ADV006|0|student054|0
+261-15-055|Sohel Mia|72|72_E|3|261-15-055@diu.edu.bd|01000000055|ADV007|0|student055|0
+261-15-056|Ruma Talukder|72|72_F|4|261-15-056@diu.edu.bd|01000000056|ADV008|0|student056|0
+261-15-057|Alamin Hossain|72|72_G|5|261-15-057@diu.edu.bd|01000000057|ADV005|0|student057|0
+261-15-058|Dina Uddin|72|72_H|6|261-15-058@diu.edu.bd|01000000058|ADV006|0|student058|0
+261-15-059|Mahbub Mia|72|72_I|7|261-15-059@diu.edu.bd|01000000059|ADV007|0|student059|0
+261-15-060|Suborna Talukder|72|72_J|8|261-15-060@diu.edu.bd|01000000060|ADV008|0|student060|0
+261-15-061|Tushar Hossain|72|72_A|9|261-15-061@diu.edu.bd|01000000061|ADV005|0|student061|0
+261-15-062|Bristy Uddin|72|72_B|10|261-15-062@diu.edu.bd|01000000062|ADV006|0|student062|0
+261-15-063|Zahid Mia|72|72_C|11|261-15-063@diu.edu.bd|01000000063|ADV007|0|student063|0
+261-15-064|Mahi Talukder|72|72_D|12|261-15-064@diu.edu.bd|01000000064|ADV008|0|student064|0
+261-15-065|Saiful Hossain|72|72_E|1|261-15-065@diu.edu.bd|01000000065|-|0|student065|0
+261-15-066|Fairooz Uddin|72|72_F|2|261-15-066@diu.edu.bd|01000000066|ADV006|0|student066|0
+261-15-067|Bappy Mia|72|72_G|3|261-15-067@diu.edu.bd|01000000067|ADV007|0|student067|0
+261-15-068|Nusrat Jahan Talukder|72|72_H|4|261-15-068@diu.edu.bd|01000000068|ADV008|0|student068|0
+261-15-069|Sohan Hossain|72|72_I|5|261-15-069@diu.edu.bd|01000000069|ADV005|0|student069|0
+261-15-070|Tasfia Uddin|72|72_J|6|261-15-070@diu.edu.bd|01000000070|ADV006|0|student070|0
+261-15-071|Jubayer Mia|72|72_A|7|261-15-071@diu.edu.bd|01000000071|ADV007|0|student071|0
+261-15-072|Afsana Talukder|72|72_B|8|261-15-072@diu.edu.bd|01000000072|ADV008|0|student072|0
+261-15-073|Nabil Hossain|72|72_C|9|261-15-073@diu.edu.bd|01000000073|ADV005|0|student073|0
+261-15-074|Shaila Uddin|72|72_D|10|261-15-074@diu.edu.bd|01000000074|ADV006|0|student074|0
+261-15-075|Reza Mia|72|72_E|11|261-15-075@diu.edu.bd|01000000075|ADV007|0|student075|0
+261-15-076|Sultana Talukder|72|72_F|12|261-15-076@diu.edu.bd|01000000076|ADV008|0|student076|0
+261-15-077|Kawsar Hossain|72|72_G|1|261-15-077@diu.edu.bd|01000000077|-|0|student077|0
+261-15-078|Mouri Uddin|72|72_H|2|261-15-078@diu.edu.bd|01000000078|ADV006|0|student078|0
+261-15-079|Yeasin Mia|72|72_I|3|261-15-079@diu.edu.bd|01000000079|ADV007|0|student079|0
+261-15-080|Roshni Talukder|72|72_J|4|261-15-080@diu.edu.bd|01000000080|ADV008|0|student080|0
+261-15-081|Faisal Hossain|73|73_A|1|261-15-081@diu.edu.bd|01000000081|-|0|student081|0
+261-15-082|Rimi Uddin|73|73_B|2|261-15-082@diu.edu.bd|01000000082|ADV010|0|student082|0
+261-15-083|Habib Mia|73|73_C|3|261-15-083@diu.edu.bd|01000000083|ADV011|0|student083|0
+261-15-084|Adiba Talukder|73|73_D|4|261-15-084@diu.edu.bd|01000000084|ADV012|0|student084|0
+261-15-085|Ashik Hossain|73|73_E|5|261-15-085@diu.edu.bd|01000000085|ADV009|0|student085|0
+261-15-086|Sonia Uddin|73|73_F|6|261-15-086@diu.edu.bd|01000000086|ADV010|0|student086|0
+261-15-087|Mamun Mia|73|73_G|7|261-15-087@diu.edu.bd|01000000087|ADV011|0|student087|0
+261-15-088|Lubna Talukder|73|73_H|8|261-15-088@diu.edu.bd|01000000088|ADV012|0|student088|0
+261-15-089|Shaon Hossain|73|73_I|9|261-15-089@diu.edu.bd|01000000089|ADV009|0|student089|0
+261-15-090|Farah Uddin|73|73_J|10|261-15-090@diu.edu.bd|01000000090|ADV010|0|student090|0
+261-15-091|Munna Mia|73|73_A|11|261-15-091@diu.edu.bd|01000000091|ADV011|0|student091|0
+261-15-092|Toma Talukder|73|73_B|12|261-15-092@diu.edu.bd|01000000092|ADV012|0|student092|0
+261-15-093|Rubel Hossain|73|73_C|1|261-15-093@diu.edu.bd|01000000093|-|0|student093|0
+261-15-094|Oishi Uddin|73|73_D|2|261-15-094@diu.edu.bd|01000000094|ADV010|0|student094|0
+261-15-095|Sakibul Mia|73|73_E|3|261-15-095@diu.edu.bd|01000000095|ADV011|0|student095|0
+261-15-096|Zarin Talukder|73|73_F|4|261-15-096@diu.edu.bd|01000000096|ADV012|0|student096|0
+261-15-097|Maruf Hossain|73|73_G|5|261-15-097@diu.edu.bd|01000000097|ADV009|0|student097|0
+261-15-098|Nishat Uddin|73|73_H|6|261-15-098@diu.edu.bd|01000000098|ADV010|0|student098|0
+261-15-099|Shihab Mia|73|73_I|7|261-15-099@diu.edu.bd|01000000099|ADV011|0|student099|0
+261-15-100|Tumpa Talukder|73|73_J|8|261-15-100@diu.edu.bd|01000000100|ADV012|0|student100|0
+261-15-101|Akash Hossain|73|73_A|9|261-15-101@diu.edu.bd|01000000101|ADV009|0|student101|0
+261-15-102|Ritu Uddin|73|73_B|10|261-15-102@diu.edu.bd|01000000102|ADV010|0|student102|0
+261-15-103|Siam Mia|73|73_C|11|261-15-103@diu.edu.bd|01000000103|ADV011|0|student103|0
+261-15-104|Purnima Talukder|73|73_D|12|261-15-104@diu.edu.bd|01000000104|ADV012|0|student104|0
+261-15-105|Joy Hossain|73|73_E|1|261-15-105@diu.edu.bd|01000000105|-|0|student105|0
+261-15-106|Nadia Uddin|73|73_F|2|261-15-106@diu.edu.bd|01000000106|ADV010|0|student106|0
+261-15-107|Kazi Mia|73|73_G|3|261-15-107@diu.edu.bd|01000000107|ADV011|0|student107|0
+261-15-108|Moumita Talukder|73|73_H|4|261-15-108@diu.edu.bd|01000000108|ADV012|0|student108|0
+261-15-109|Dipu Hossain|73|73_I|5|261-15-109@diu.edu.bd|01000000109|ADV009|0|student109|0
+261-15-110|Shampa Uddin|73|73_J|6|261-15-110@diu.edu.bd|01000000110|ADV010|0|student110|0
+261-15-111|Rony Mia|73|73_A|7|261-15-111@diu.edu.bd|01000000111|ADV011|0|student111|0
+261-15-112|Bindu Talukder|73|73_B|8|261-15-112@diu.edu.bd|01000000112|ADV012|0|student112|0
+261-15-113|Ayan Hossain|73|73_C|9|261-15-113@diu.edu.bd|01000000113|ADV009|0|student113|0
+261-15-114|Mitu Uddin|73|73_D|10|261-15-114@diu.edu.bd|01000000114|ADV010|0|student114|0
+261-15-115|Sajib Mia|73|73_E|11|261-15-115@diu.edu.bd|01000000115|ADV011|0|student115|0
+261-15-116|Kaniz Talukder|73|73_F|12|261-15-116@diu.edu.bd|01000000116|ADV012|0|student116|0
+261-15-117|Palash Hossain|73|73_G|1|261-15-117@diu.edu.bd|01000000117|-|0|student117|0
+261-15-118|Esha Uddin|73|73_H|2|261-15-118@diu.edu.bd|01000000118|ADV010|0|student118|0
+261-15-119|Rahat Mia|73|73_I|3|261-15-119@diu.edu.bd|01000000119|ADV011|0|student120|0
+261-15-120|Tithi Talukder|73|73_J|4|261-15-120@diu.edu.bd|01000000120|ADV012|0|student120|0
+261-15-121|Tanmoy Hossain|73|73_A|1|261-15-121@diu.edu.bd|01000000121|-|0|student121|0
+261-15-122|Lopa Uddin|73|73_B|2|261-15-122@diu.edu.bd|01000000122|ADV010|0|student122|0
+261-15-123|Arnob Mia|73|73_C|3|261-15-123@diu.edu.bd|01000000123|ADV011|0|student123|0
+261-15-124|Mehnaz Talukder|73|73_D|4|261-15-124@diu.edu.bd|01000000124|ADV012|0|student124|0
+261-15-125|Nazmul Hossain|73|73_E|5|261-15-125@diu.edu.bd|01000000125|ADV009|0|student125|0
+261-15-126|Sinthia Uddin|73|73_F|6|261-15-126@diu.edu.bd|01000000126|ADV010|0|student126|0
+261-15-127|Rashed Mia|73|73_G|7|261-15-127@diu.edu.bd|01000000127|ADV011|0|student127|0
+261-15-128|Farida Talukder|73|73_H|8|261-15-128@diu.edu.bd|01000000128|ADV012|0|student128|0
+261-15-129|Hasanul Hossain|73|73_I|9|261-15-129@diu.edu.bd|01000000129|ADV009|0|student129|0
+261-15-130|Rumana Uddin|73|73_J|10|261-15-130@diu.edu.bd|01000000130|ADV010|0|student130|0
+261-15-131|Shadman Mia|73|73_A|11|261-15-131@diu.edu.bd|01000000131|ADV011|0|student131|0
+261-15-132|Khadija Talukder|73|73_B|12|261-15-132@diu.edu.bd|01000000132|ADV012|0|student132|0
+261-15-133|Muntasir Hossain|73|73_C|1|261-15-133@diu.edu.bd|01000000133|-|0|student133|0
+261-15-134|Jui Uddin|73|73_D|2|261-15-134@diu.edu.bd|01000000134|ADV010|0|student134|0
+261-15-135|Sajjad Mia|73|73_E|3|261-15-135@diu.edu.bd|01000000135|ADV011|0|student135|0
+261-15-136|Samia Talukder|73|73_F|4|261-15-136@diu.edu.bd|01000000136|ADV012|0|student136|0
+261-15-137|Zahin Hossain|73|73_G|5|261-15-137@diu.edu.bd|01000000137|ADV009|0|student137|0
+261-15-138|Ananya Uddin|73|73_H|6|261-15-138@diu.edu.bd|01000000138|ADV010|0|student138|0
+261-15-139|Towfiq Mia|73|73_I|7|261-15-139@diu.edu.bd|01000000139|ADV011|0|student140|0
+261-15-140|Sraboni Talukder|73|73_J|8|261-15-140@diu.edu.bd|01000000140|ADV012|0|student140|0
+261-15-141|Abrar Hossain|73|73_A|9|261-15-141@diu.edu.bd|01000000141|ADV009|0|student141|0
+261-15-142|Mahfuza Uddin|73|73_B|10|261-15-142@diu.edu.bd|01000000142|ADV010|0|student142|0
+261-15-143|Niamul Mia|73|73_C|11|261-15-143@diu.edu.bd|01000000143|ADV011|0|student143|0
+261-15-144|Tanjim Talukder|73|73_D|12|261-15-144@diu.edu.bd|01000000144|ADV012|0|student144|0

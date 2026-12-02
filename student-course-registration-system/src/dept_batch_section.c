@@ -1,27 +1,34 @@
 #include "../include/dept_batch_section.h"
 #include "../include/types.h"
 #include "../include/utils.h"
+#include "../include/list.h"
 
 Batch *batchHead = NULL;
 Section *sectionHead = NULL;
 
+static int match_batch_by_year(const void *node, const void *key)
+{
+    return ((const Batch *)node)->batchYear == *(const int *)key;
+}
+
+static int match_section_by_batch_name(const void *node, const void *key)
+{
+    const Section *s = (const Section *)node;
+    const char **k = (const char **)key;
+    return s->batchYear == atoi(k[0]) && strcmp(s->sectionName, k[1]) == 0;
+}
+
 Batch *findBatch(int year)
 {
-    Batch *t = batchHead;
-    while (t) { if (t->batchYear == year) return t; t = t->nxt; }
-    return NULL;
+    return list_find(batchHead, match_batch_by_year, &year, offsetof(Batch, nxt));
 }
 
 Section *findSection(int year, const char *sectionName)
 {
-    Section *t = sectionHead;
-    while (t)
-    {
-        if (t->batchYear == year && strcmp(t->sectionName, sectionName) == 0)
-            return t;
-        t = t->nxt;
-    }
-    return NULL;
+    char year_buf[16];
+    snprintf(year_buf, sizeof(year_buf), "%d", year);
+    const char *key[2] = { year_buf, sectionName };
+    return list_find(sectionHead, match_section_by_batch_name, key, offsetof(Section, nxt));
 }
 
 int countStudentsInSection(int year, const char *sectionName)
@@ -47,9 +54,7 @@ void loadBatches()
         b = malloc(sizeof(Batch));
         if (!b) { fclose(fp); return; }
         if (fscanf(fp, "%d\n", &b->batchYear) != 1) { free(b); break; }
-        b->nxt = NULL;
-        if (!batchHead) batchHead = b;
-        else { Batch *t = batchHead; while (t->nxt) t = t->nxt; t->nxt = b; }
+        list_append((void **)&batchHead, b, offsetof(Batch, nxt));
     }
     fclose(fp);
 }
@@ -73,9 +78,7 @@ void loadSections()
         s = malloc(sizeof(Section));
         if (!s) { fclose(fp); return; }
         if (fscanf(fp, "%d|%20[^|]|%d\n", &s->batchYear, s->sectionName, &s->capacity) != 3) { free(s); break; }
-        s->nxt = NULL;
-        if (!sectionHead) sectionHead = s;
-        else { Section *t = sectionHead; while (t->nxt) t = t->nxt; t->nxt = s; }
+        list_append((void **)&sectionHead, s, offsetof(Section, nxt));
     }
     fclose(fp);
 }
@@ -91,12 +94,12 @@ void saveSections()
 
 void freeBatches()
 {
-    Batch *t; while (batchHead) { t = batchHead; batchHead = batchHead->nxt; free(t); }
+    list_free_all((void **)&batchHead, free, offsetof(Batch, nxt));
 }
 
 void freeSections()
 {
-    Section *t; while (sectionHead) { t = sectionHead; sectionHead = sectionHead->nxt; free(t); }
+    list_free_all((void **)&sectionHead, free, offsetof(Section, nxt));
 }
 
 int hasDependentSection(int year)
@@ -115,8 +118,7 @@ void addBatch()
     b = malloc(sizeof(Batch));
     if (b == NULL) { printError("Memory allocation failed."); return; }
     b->batchYear = year;
-    b->nxt = NULL;
-    if (batchHead == NULL) batchHead = b; else { Batch *t=batchHead; while(t->nxt!=NULL) t=t->nxt; t->nxt=b; }
+    list_append((void **)&batchHead, b, offsetof(Batch, nxt));
     saveBatches();
     printSuccess("Batch added.");
 }
@@ -170,8 +172,7 @@ void addSection()
     s->batchYear = year;
     strcpy(s->sectionName, name);
     s->capacity = SECTION_CAPACITY;
-    s->nxt = NULL;
-    if (sectionHead == NULL) sectionHead = s; else { Section *t=sectionHead; while(t->nxt!=NULL) t=t->nxt; t->nxt=s; }
+    list_append((void **)&sectionHead, s, offsetof(Section, nxt));
     saveSections();
     printSuccess("Section added.");
 }

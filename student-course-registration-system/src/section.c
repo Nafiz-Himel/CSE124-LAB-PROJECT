@@ -2,9 +2,15 @@
 #include "../include/types.h"
 #include "../include/dept_batch_section.h"
 #include "../include/registration.h"
+#include "../include/list.h"
 #include "../include/utils.h"
 
 SectionRequest *sectionRequestHead = NULL;
+
+static int match_section_request_by_id(const void *node, const void *key)
+{
+    return strcmp(((const SectionRequest *)node)->requestID, (const char *)key) == 0;
+}
 
 SectionRequest *findPendingSectionRequestByStudent(const char *studentID)
 {
@@ -23,16 +29,7 @@ SectionRequest *findPendingSectionRequestByStudent(const char *studentID)
 
 SectionRequest *findSectionRequestByID(const char *requestID)
 {
-    SectionRequest *r = sectionRequestHead;
-    while (r != NULL)
-    {
-        if (strcmp(r->requestID, requestID) == 0)
-        {
-            return r;
-        }
-        r = r->nxt;
-    }
-    return NULL;
+    return list_find(sectionRequestHead, match_section_request_by_id, requestID, offsetof(SectionRequest, nxt));
 }
 
 void loadSectionRequests()
@@ -52,14 +49,7 @@ void loadSectionRequests()
             break;
         }
         if (strcmp(r->alternativeSection, "-") == 0) r->alternativeSection[0] = '\0';
-        r->nxt = NULL;
-        if (sectionRequestHead == NULL) sectionRequestHead = r;
-        else
-        {
-            SectionRequest *t = sectionRequestHead;
-            while (t->nxt != NULL) t = t->nxt;
-            t->nxt = r;
-        }
+        list_append((void **)&sectionRequestHead, r, offsetof(SectionRequest, nxt));
     }
     fclose(fp);
 }
@@ -83,21 +73,14 @@ void saveSectionRequests()
 
 void freeSectionRequests()
 {
-    SectionRequest *t;
-    while (sectionRequestHead != NULL)
-    {
-        t = sectionRequestHead;
-        sectionRequestHead = sectionRequestHead->nxt;
-        free(t);
-    }
+    list_free_all((void **)&sectionRequestHead, free, offsetof(SectionRequest, nxt));
 }
 
 void viewAvailableSectionsForStudent(const char *studentID)
 {
-    Student *s = studentHead;
+    Student *s = findStudentByID(studentID);
     Section *sec;
     int found = 0;
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
     printf("\n--- Available Sections for Batch %d ---\n", s->batch);
     sec = sectionHead;
@@ -134,11 +117,10 @@ int nextSectionRequestSeq(const char *prefix)
 
 void submitSectionPreferences(const char *studentID)
 {
-    Student *s = studentHead;
+    Student *s = findStudentByID(studentID);
     Section *sec;
     SectionRequest *r;
     char pref[21];
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
     if (!studentHasAdvisor(studentID))
     {
@@ -167,14 +149,7 @@ void submitSectionPreferences(const char *studentID)
     strcpy(r->preferredSection, pref);
     r->alternativeSection[0] = '\0';
     strcpy(r->status, "PENDING");
-    r->nxt = NULL;
-    if (sectionRequestHead == NULL) sectionRequestHead = r;
-    else
-    {
-        SectionRequest *t = sectionRequestHead;
-        while (t->nxt != NULL) t = t->nxt;
-        t->nxt = r;
-    }
+    list_append((void **)&sectionRequestHead, r, offsetof(SectionRequest, nxt));
     saveSectionRequests();
     pushHistory(studentID, "SEC_REQ", "-", pref);
     saveHistory();
@@ -185,8 +160,7 @@ void viewSectionRequestStatus(const char *studentID)
 {
     SectionRequest *r = sectionRequestHead;
     int found = 0;
-    Student *s = studentHead;
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
+    Student *s = findStudentByID(studentID);
     if (s != NULL)
     {
         printf("\nCurrent Section: %s\n", s->section[0] == '\0' ? "Not allocated" : s->section);
@@ -218,9 +192,8 @@ void respondToAlternativeSection(const char *studentID)
     printf("\nAlternative section offered: %s\n", r->alternativeSection);
     if (confirmYesNo("Accept alternative section? (Y/N): "))
     {
-        Student *s = studentHead;
+        Student *s = findStudentByID(studentID);
         Section *sec = findSection(r->batch, r->alternativeSection);
-        while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
         if (s == NULL || sec == NULL || s->batch != r->batch)
         {
             printError("Unable to process alternative section.");
@@ -256,10 +229,9 @@ void respondToAlternativeSection(const char *studentID)
 
 void requestSectionChange(const char *studentID)
 {
-    Student *s = studentHead;
+    Student *s = findStudentByID(studentID);
     SectionRequest *r;
     char pref[21];
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
     if (!studentHasAdvisor(studentID))
     {
@@ -280,9 +252,7 @@ void requestSectionChange(const char *studentID)
     strcpy(r->preferredSection, pref);
     r->alternativeSection[0] = '\0';
     strcpy(r->status, "PENDING");
-    r->nxt = NULL;
-    if (sectionRequestHead == NULL) sectionRequestHead = r;
-    else { SectionRequest *t = sectionRequestHead; while (t->nxt != NULL) t = t->nxt; t->nxt = r; }
+    list_append((void **)&sectionRequestHead, r, offsetof(SectionRequest, nxt));
     saveSectionRequests();
     pushHistory(studentID, "SEC_CHG_REQ", "-", pref);
     saveHistory();
@@ -296,8 +266,7 @@ void viewSectionChangeStatus(const char *studentID)
 
 static int isSectionRequestForAdvisor(const SectionRequest *r, const char *advisorID)
 {
-    Student *s = studentHead;
-    while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+    Student *s = findStudentByID(r->studentID);
     return s != NULL && strcmp(s->advisorID, advisorID) == 0;
 }
 
@@ -346,8 +315,7 @@ void manageSectionRequestsForAdvisor(const char *advisorID)
                 continue;
             }
             if (strcmp(r->status, "PENDING") != 0) { printError("Request is not pending."); continue; }
-            s = studentHead;
-            while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+            s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); continue; }
             if (s->batch != r->batch) { printError("Student batch no longer matches this request."); continue; }
             if (strcmp(s->section, r->preferredSection) == 0)
@@ -404,8 +372,7 @@ void manageSectionRequestsForAdvisor(const char *advisorID)
                 continue;
             }
             if (strcmp(r->status, "PENDING") != 0) { printError("Request is not pending."); continue; }
-            s = studentHead;
-            while (s != NULL && strcmp(s->studentID, r->studentID) != 0) s = s->nxt;
+            s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); continue; }
             if (s->batch != r->batch) { printError("Student batch no longer matches this request."); continue; }
             readToken("Enter alternative section: ", alt, 20);

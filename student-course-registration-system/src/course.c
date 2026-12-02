@@ -2,16 +2,27 @@
 #include "../include/types.h"
 #include "../include/registration.h"
 #include "../include/grades.h"
+#include "../include/list.h"
 #include "../include/utils.h"
 
 Course *courseHead = NULL;
 Prerequisite *prereqHead = NULL;
 
+static int match_course_code(const void *node, const void *key)
+{
+    return strcmp(((const Course *)node)->code, (const char *)key) == 0;
+}
+
+static int match_prereq_pair(const void *node, const void *key)
+{
+    const Prerequisite *p = (const Prerequisite *)node;
+    const char **k = (const char **)key;
+    return strcmp(p->courseCode, k[0]) == 0 && strcmp(p->prereqCode, k[1]) == 0;
+}
+
 Course *findCourse(const char *code)
 {
-    Course *c = courseHead;
-    while (c) { if (strcmp(c->code, code) == 0) return c; c = c->nxt; }
-    return NULL;
+    return list_find(courseHead, match_course_code, code, offsetof(Course, nxt));
 }
 
 int isCourseEligibleForSemester(const char *courseCode, int semester)
@@ -22,13 +33,8 @@ int isCourseEligibleForSemester(const char *courseCode, int semester)
 
 int prereqExists(const char *courseCode, const char *prereqCode)
 {
-    Prerequisite *p = prereqHead;
-    while (p)
-    {
-        if (strcmp(p->courseCode, courseCode) == 0 && strcmp(p->prereqCode, prereqCode) == 0) return 1;
-        p = p->nxt;
-    }
-    return 0;
+    const char *key[2] = { courseCode, prereqCode };
+    return list_find(prereqHead, match_prereq_pair, key, offsetof(Prerequisite, nxt)) != NULL;
 }
 
 int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode)
@@ -69,29 +75,6 @@ int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode)
     return 1;
 }
 
-int hasPrerequisitesCompleted(const char *studentID, const char *courseCode)
-{
-    Prerequisite *p = prereqHead;
-    while (p)
-    {
-        if (strcmp(p->courseCode, courseCode) == 0)
-        {
-            Registration *r = registrationHead;
-            int ok = 0;
-            while (r)
-            {
-                if (strcmp(r->studentID, studentID) == 0 && strcmp(r->courseCode, p->prereqCode) == 0 &&
-                    strcmp(r->status, "COMPLETED") == 0)
-                { ok = 1; break; }
-                r = r->nxt;
-            }
-            if (!ok) return 0;
-        }
-        p = p->nxt;
-    }
-    return 1;
-}
-
 void loadCourses()
 {
     FILE *fp = fopen("data/courses.txt", "r");
@@ -103,8 +86,7 @@ void loadCourses()
         if (!c) { fclose(fp); return; }
         if (fscanf(fp, "%20[^|]|%100[^|]|%f|%d\n", c->code, c->name, &c->credits, &c->semester) != 4)
         { free(c); break; }
-        c->nxt = NULL;
-        if (!courseHead) courseHead = c; else { Course *t=courseHead; while(t->nxt) t=t->nxt; t->nxt=c; }
+        list_append((void **)&courseHead, c, offsetof(Course, nxt));
     }
     fclose(fp);
 }
@@ -128,8 +110,7 @@ void loadPrerequisites()
         p = malloc(sizeof(Prerequisite));
         if (!p) { fclose(fp); return; }
         if (fscanf(fp, "%20[^|]|%20[^\n]\n", p->courseCode, p->prereqCode) != 2) { free(p); break; }
-        p->nxt = NULL;
-        if (!prereqHead) prereqHead = p; else { Prerequisite *t=prereqHead; while(t->nxt) t=t->nxt; t->nxt=p; }
+        list_append((void **)&prereqHead, p, offsetof(Prerequisite, nxt));
     }
     fclose(fp);
 }
@@ -143,8 +124,8 @@ void savePrerequisites()
     fclose(fp);
 }
 
-void freeCourses() { Course *t; while (courseHead) { t=courseHead; courseHead=courseHead->nxt; free(t); } }
-void freePrerequisites() { Prerequisite *t; while (prereqHead) { t=prereqHead; prereqHead=prereqHead->nxt; free(t); } }
+void freeCourses() { list_free_all((void **)&courseHead, free, offsetof(Course, nxt)); }
+void freePrerequisites() { list_free_all((void **)&prereqHead, free, offsetof(Prerequisite, nxt)); }
 
 void addCourse()
 {
@@ -158,8 +139,7 @@ void addCourse()
     readLine("Enter Course Name: ", c->name, sizeof(c->name));
     c->credits = readFloatRange("Enter Credits: ", 0.5f, 30.0f);
     c->semester = readIntRange("Enter Semester (1-12): ", 1, 12);
-    c->nxt = NULL;
-    if (courseHead == NULL) courseHead = c; else { Course *t=courseHead; while(t->nxt!=NULL) t=t->nxt; t->nxt=c; }
+    list_append((void **)&courseHead, c, offsetof(Course, nxt));
     saveCourses();
     printSuccess("Course added.");
 }
@@ -208,7 +188,7 @@ void deleteCourse()
 void addPrereq()
 {
     char course[21], prereq[21];
-    Prerequisite *p, *t;
+    Prerequisite *p;
     readToken("Enter Course Code: ", course, 20);
     readToken("Enter Prerequisite Course Code: ", prereq, 20);
     if (findCourse(course) == NULL || findCourse(prereq) == NULL) { printError("Both courses must exist."); return; }
@@ -218,8 +198,7 @@ void addPrereq()
     if (p == NULL) { printError("Memory allocation failed."); return; }
     strcpy(p->courseCode, course);
     strcpy(p->prereqCode, prereq);
-    p->nxt = NULL;
-    if (prereqHead == NULL) prereqHead = p; else { t = prereqHead; while (t->nxt != NULL) t = t->nxt; t->nxt = p; }
+    list_append((void **)&prereqHead, p, offsetof(Prerequisite, nxt));
     savePrerequisites();
     printSuccess("Prerequisite added.");
 }
@@ -247,11 +226,6 @@ void manageCourses()
         else if (c == 0) return;
         else printError("Invalid choice.");
     }
-}
-
-void viewAvailableCourses()
-{
-    listCourses();
 }
 
 void searchCourse()
@@ -288,10 +262,9 @@ void viewCoursePrerequisites()
 
 void viewAvailableCoursesForSemester(const char *studentID)
 {
-    Student *s = studentHead;
+    Student *s = findStudentByID(studentID);
     Course *c;
     int count = 0;
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
     if (s == NULL) { printError("Student not found."); return; }
     printf("\n--- Courses Offered in Semester %d ---\n", s->currentSemester);
     printf("%-10s %-35s %-7s %-12s\n", "Code", "Title", "Credit", "Prereq Met");

@@ -3,6 +3,8 @@
 #include "../include/course.h"
 #include "../include/dept_batch_section.h"
 #include "../include/section.h"
+#include "../include/payment.h"
+#include "../include/list.h"
 #include "../include/utils.h"
 
 Registration *registrationHead = NULL;
@@ -10,33 +12,28 @@ WaitQueue *waitQueueHead = NULL;
 HistoryNode *historyTop = NULL;
 RegistrationRequest *registrationRequestHead = NULL;
 
-static Student *findStudentRecord(const char *studentID)
+static int match_waitqueue_by_course_section(const void *node, const void *key)
 {
-    Student *s = studentHead;
-    while (s != NULL && strcmp(s->studentID, studentID) != 0) s = s->nxt;
-    return s;
+    const WaitQueue *q = (const WaitQueue *)node;
+    const char **k = (const char **)key;
+    return strcmp(q->courseCode, k[0]) == 0 && strcmp(q->section, k[1]) == 0;
+}
+
+static int match_registration_request_by_id(const void *node, const void *key)
+{
+    return strcmp(((const RegistrationRequest *)node)->requestID, (const char *)key) == 0;
 }
 
 static void appendRegistration(Registration *r)
 {
-    r->nxt = NULL;
-    if (registrationHead == NULL) registrationHead = r;
-    else
-    {
-        Registration *t = registrationHead;
-        while (t->nxt != NULL) t = t->nxt;
-        t->nxt = r;
-    }
+    list_append((void **)&registrationHead, r, offsetof(Registration, nxt));
 }
 
 static WaitQueue *getOrCreateQueue(const char *courseCode, const char *section)
 {
-    WaitQueue *q = waitQueueHead;
-    while (q != NULL)
-    {
-        if (strcmp(q->courseCode, courseCode) == 0 && strcmp(q->section, section) == 0) return q;
-        q = q->nxt;
-    }
+    const char *key[2] = { courseCode, section };
+    WaitQueue *q = list_find(waitQueueHead, match_waitqueue_by_course_section, key, offsetof(WaitQueue, nxt));
+    if (q != NULL) return q;
     q = malloc(sizeof(WaitQueue));
     if (q == NULL) return NULL;
     strcpy(q->courseCode, courseCode);
@@ -49,13 +46,7 @@ static WaitQueue *getOrCreateQueue(const char *courseCode, const char *section)
 
 static RegistrationRequest *findRegistrationRequestByID(const char *requestID)
 {
-    RegistrationRequest *r = registrationRequestHead;
-    while (r != NULL)
-    {
-        if (strcmp(r->requestID, requestID) == 0) return r;
-        r = r->nxt;
-    }
-    return NULL;
+    return list_find(registrationRequestHead, match_registration_request_by_id, requestID, offsetof(RegistrationRequest, nxt));
 }
 
 static int hasPendingRegistrationRequest(const char *studentID, const char *courseCode)
@@ -196,7 +187,7 @@ int isStudentRegistered(const char *studentID, const char *courseCode)
 
 float countRegisteredCredits(const char *studentID)
 {
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     Registration *r = registrationHead;
     float total = 0.0f;
     if (s == NULL) return total;
@@ -215,7 +206,7 @@ float countRegisteredCredits(const char *studentID)
 
 float countPendingCredits(const char *studentID)
 {
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     RegistrationRequest *r = registrationRequestHead;
     float total = 0.0f;
     if (s == NULL) return total;
@@ -234,7 +225,7 @@ float countPendingCredits(const char *studentID)
 
 static float countPendingCreditsExcept(const char *studentID, const RegistrationRequest *excluded)
 {
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     RegistrationRequest *r = registrationRequestHead;
     float total = 0.0f;
     if (s == NULL) return total;
@@ -257,7 +248,7 @@ int validateRegistrationEligibility(const char *studentID, const char *courseCod
                                     int includePending, int checkCapacity,
                                     char *errorOut, size_t errorSize)
 {
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     Course *c;
     Section *sec;
     if (s == NULL)
@@ -490,44 +481,37 @@ void saveRegistrationRequests()
     fclose(fp);
 }
 
+static void free_waitqueue(void *node)
+{
+    WaitQueue *q = (WaitQueue *)node;
+    WaitNode *n = q->front;
+    while (n != NULL)
+    {
+        WaitNode *next = n->nxt;
+        free(n);
+        n = next;
+    }
+    free(q);
+}
+
 void freeRegistrations()
 {
-    Registration *t;
-    while (registrationHead != NULL) { t = registrationHead; registrationHead = registrationHead->nxt; free(t); }
+    list_free_all((void **)&registrationHead, free, offsetof(Registration, nxt));
 }
 
 void freeWaitlists()
 {
-    WaitQueue *q;
-    while (waitQueueHead != NULL)
-    {
-        q = waitQueueHead;
-        waitQueueHead = waitQueueHead->nxt;
-        while (q->front != NULL)
-        {
-            WaitNode *n = q->front;
-            q->front = n->nxt;
-            free(n);
-        }
-        free(q);
-    }
+    list_free_all((void **)&waitQueueHead, free_waitqueue, offsetof(WaitQueue, nxt));
 }
 
 void freeHistory()
 {
-    HistoryNode *t;
-    while (historyTop != NULL) { t = historyTop; historyTop = historyTop->nxt; free(t); }
+    list_free_all((void **)&historyTop, free, offsetof(HistoryNode, nxt));
 }
 
 void freeRegistrationRequests()
 {
-    RegistrationRequest *t;
-    while (registrationRequestHead != NULL)
-    {
-        t = registrationRequestHead;
-        registrationRequestHead = registrationRequestHead->nxt;
-        free(t);
-    }
+    list_free_all((void **)&registrationRequestHead, free, offsetof(RegistrationRequest, nxt));
 }
 
 int countCourseWaitlist(const char *courseCode)
@@ -577,7 +561,7 @@ static void removeRegistrationRecord(Registration *target)
 void registerCourseForStudent(const char *studentID)
 {
     char code[21], err[256];
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     Section *sec;
     Registration *registration;
     if (s == NULL) { printError("Student not found."); return; }
@@ -615,7 +599,7 @@ void registerCourseForStudent(const char *studentID)
 void submitRegistrationRequest(const char *studentID)
 {
     char code[21], pref[21], err[256];
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     Course *c;
     RegistrationRequest *r;
     Section *sec;
@@ -623,6 +607,11 @@ void submitRegistrationRequest(const char *studentID)
     if (!studentHasAdvisor(studentID))
     {
         printError("No advisor assigned to you. Ask an admin to assign one first.");
+        return;
+    }
+    if (!s->feeCleared)
+    {
+        printError("Registration fee not cleared for this semester. Please clear your fee with the admin before submitting a registration request.");
         return;
     }
     if (s->section[0] == '\0')
@@ -772,7 +761,7 @@ void respondToAdvisorSuggestion(const char *studentID)
 
 static int isStudentForAdvisor(const char *studentID, const char *advisorID)
 {
-    Student *s = findStudentRecord(studentID);
+    Student *s = findStudentByID(studentID);
     return s != NULL && strcmp(s->advisorID, advisorID) == 0;
 }
 
@@ -839,7 +828,7 @@ void manageRegistrationRequestsForAdvisor(const char *advisorID)
                 printError(err);
                 continue;
             }
-            s = findStudentRecord(r->studentID);
+            s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); continue; }
             sec = findSection(s->batch, r->preferredSection);
             if (sec == NULL) { printError("Preferred section not found."); continue; }
@@ -868,7 +857,7 @@ void manageRegistrationRequestsForAdvisor(const char *advisorID)
             if (r == NULL) { printError("Request not found."); continue; }
             if (!isRequestForAdvisor(r, advisorID)) { printError("Student is not assigned to you."); continue; }
             if (strcmp(r->status, "PENDING") != 0) { printError("Request is not pending."); continue; }
-            s = findStudentRecord(r->studentID);
+            s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); continue; }
             readToken("Enter alternative section: ", alt, 20);
             if (strcmp(alt, r->preferredSection) == 0)
@@ -913,7 +902,7 @@ void manageRegistrationRequestsForAdvisor(const char *advisorID)
                 printError(err);
                 continue;
             }
-            s = findStudentRecord(r->studentID);
+            s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); continue; }
             sec = findSection(s->batch, r->advisorSuggestedSection);
             if (sec == NULL) { printError("Suggested section not found."); continue; }
@@ -949,24 +938,6 @@ void manageRegistrationRequestsForAdvisor(const char *advisorID)
         }
         else printError("Invalid choice.");
     }
-}
-
-void viewAllRegistrationRequests()
-{
-    RegistrationRequest *r = registrationRequestHead;
-    int count = 0;
-    printf("\n--- All Registration Requests ---\n");
-    while (r != NULL)
-    {
-        printf("%s | %s | %s | %s | %s | %s | %s\n",
-               r->requestID, r->studentID, r->courseCode, r->preferredSection,
-               r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
-               r->studentResponse[0] == '\0' ? "-" : r->studentResponse, r->status);
-        count++;
-        r = r->nxt;
-    }
-    if (count == 0) printInfo("No registration requests.");
-    else printf("Total requests: %d\n", count);
 }
 
 void dropCourseForStudent(const char *studentID)
@@ -1107,7 +1078,7 @@ void viewStudentRegistrationForAdvisor(const char *advisorID)
     char studentID[21];
     Student *s;
     readToken("Enter Student ID: ", studentID, 20);
-    s = findStudentRecord(studentID);
+    s = findStudentByID(studentID);
     if (s == NULL) { printError("Student not found."); return; }
     if (strcmp(s->advisorID, advisorID) != 0)
     {

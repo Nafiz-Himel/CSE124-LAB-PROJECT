@@ -28,7 +28,6 @@ void freeCourses();
 void freePrerequisites();
 
 void manageCourses();
-void viewAvailableCourses();
 void searchCourse();
 void viewCourseDetails();
 void viewCoursePrerequisites();
@@ -36,7 +35,6 @@ void viewCoursePrerequisites();
 Course *findCourse(const char *code);
 int prereqExists(const char *courseCode, const char *prereqCode);
 int hasPrerequisitesSatisfied(const char *studentID, const char *courseCode);
-int hasPrerequisitesCompleted(const char *studentID, const char *courseCode);
 int countCourseWaitlist(const char *courseCode);
 int isCourseEligibleForSemester(const char *courseCode, int semester);
 

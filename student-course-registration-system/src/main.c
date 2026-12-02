@@ -8,6 +8,8 @@
 #include "../include/registration.h"
 #include "../include/section.h"
 #include "../include/grades.h"
+#include "../include/payment.h"
+#include "../include/list.h"
 #include "../include/utils.h"
 #include "../include/types.h"
 
@@ -15,6 +17,9 @@
 void loadAdmins();
 void loadStudents();
 void loadAdvisors();
+void loadPayments(void);
+void savePayments(void);
+void freePayments(void);
 
 void login(int role);
 
@@ -33,6 +38,7 @@ void assignStudentToAdvisor();
 void viewAdvisorStudents();
 void viewAdvisorWorkload();
 void viewUnassignedStudents();
+void adminManagePayments(void);
 
 void advisorPanel(char advisorID[]);
 void viewMyAssignedStudents(char advisorID[]);
@@ -60,6 +66,16 @@ Admin *adminHead = NULL;
 Student *studentHead = NULL;
 Advisor *advisorHead = NULL;
 
+static int match_student_id(const void *node, const void *key)
+{
+    return strcmp(((const Student *)node)->studentID, (const char *)key) == 0;
+}
+
+static int match_advisor_id(const void *node, const void *key)
+{
+    return strcmp(((const Advisor *)node)->advisorID, (const char *)key) == 0;
+}
+
 
 int main()
 {
@@ -68,6 +84,7 @@ int main()
     loadAdmins();
     loadStudents();
     loadAdvisors();
+    loadPayments();
     loadBatches();
     loadSections();
     loadCourses();
@@ -108,6 +125,7 @@ int main()
             freeAdmins();
             freeStudents();
             freeAdvisors();
+            freePayments();
             freeBatches();
             freeSections();
             freeCourses();
@@ -164,23 +182,7 @@ void loadAdmins()
             break;
         }
 
-        newAdmin->nxt = NULL;
-
-        if (adminHead == NULL)
-        {
-            adminHead = newAdmin;
-        }
-        else
-        {
-            Admin *temp = adminHead;
-
-            while (temp->nxt != NULL)
-            {
-                temp = temp->nxt;
-            }
-
-            temp->nxt = newAdmin;
-        }
+        list_append((void **)&adminHead, newAdmin, offsetof(Admin, nxt));
     }
 
     fclose(fp);
@@ -207,7 +209,8 @@ void loadStudents()
             fclose(fp);
             return;
         }
-        int result = fscanf(fp, "%20[^|]|%100[^|]|%d|%20[^|]|%d|%100[^|]|%20[^|]|%50[^|]|%d|%100[^\n]\n",
+        newStudent->feeCleared = 0;
+        int result = fscanf(fp, "%20[^|]|%100[^|]|%d|%20[^|]|%d|%100[^|]|%20[^|]|%50[^|]|%d|%d|%100[^\n]\n",
                             newStudent->studentID,
                             newStudent->name,
                             &newStudent->batch,
@@ -217,9 +220,10 @@ void loadStudents()
                             newStudent->phone,
                             newStudent->advisorID,
                             &newStudent->advisorFixed,
+                            &newStudent->feeCleared,
                             newStudent->password);
 
-        if (result != 10)
+        if (result != 11)
         {
             free(newStudent);
             break;
@@ -228,20 +232,7 @@ void loadStudents()
         {
             newStudent->advisorID[0] = '\0';
         }
-        newStudent->nxt = NULL;
-        if (studentHead == NULL)
-        {
-            studentHead = newStudent;
-        }
-        else
-        {
-            Student *temp = studentHead;
-            while (temp->nxt != NULL)
-            {
-                temp = temp->nxt;
-            }
-            temp->nxt = newStudent;
-        }
+        list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
     }
     fclose(fp);
     printf("\n[SUCCESS] Student records loaded successfully!\n");
@@ -281,23 +272,7 @@ void loadAdvisors()
             break;
         }
 
-        newAdvisor->nxt = NULL;
-
-        if (advisorHead == NULL)
-        {
-            advisorHead = newAdvisor;
-        }
-        else
-        {
-            Advisor *temp = advisorHead;
-
-            while (temp->nxt != NULL)
-            {
-                temp = temp->nxt;
-            }
-
-            temp->nxt = newAdvisor;
-        }
+        list_append((void **)&advisorHead, newAdvisor, offsetof(Advisor, nxt));
     }
     fclose(fp);
     printf("\n[SUCCESS] Advisor records loaded successfully!\n");
@@ -425,7 +400,8 @@ void adminPanel()
         printf("\n---------- SECTION MANAGEMENT ----------\n16. Manage Sections\n");
         printf("\n---------- COURSE MANAGEMENT ----------\n17. Manage Courses\n");
         printf("\n---------- STUDENT RESULTS ----------\n18. Manage Student Grades\n");
-        printf("\n---------- REPORTS ----------\n19. View Reports\n");
+        printf("\n---------- FEES / PAYMENTS ----------\n19. Manage Student Fees/Payments\n");
+        printf("\n---------- REPORTS ----------\n20. View Reports\n");
         printf("\n0. Logout\n");
         choice = readInt("\nEnter your choice: ");
 
@@ -504,6 +480,10 @@ void adminPanel()
             break;
 
         case 19:
+            adminManagePayments();
+            break;
+
+        case 20:
             viewReports();
             break;
 
@@ -520,7 +500,6 @@ void adminPanel()
 void addStudent()
 {
     char newStudentID[21];
-    Student *temp;
     Student *newStudent;
     printf("\n--- Add New Student ---\n\n");
     readToken("Enter Student ID: ", newStudentID, 20);
@@ -545,10 +524,9 @@ void addStudent()
     readToken("Enter Phone: ", newStudent->phone, 20);
     newStudent->advisorID[0] = '\0';
     newStudent->advisorFixed = 0;
+    newStudent->feeCleared = 0;
     readToken("Enter Password: ", newStudent->password, 100);
-    newStudent->nxt = NULL;
-    if (studentHead == NULL) studentHead = newStudent;
-    else { temp = studentHead; while (temp->nxt != NULL) temp = temp->nxt; temp->nxt = newStudent; }
+    list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
     printSuccess("Student added successfully!");
     saveStudents();
 }
@@ -814,7 +792,7 @@ void saveStudents()
     Student *temp = studentHead;
     while (temp != NULL)
     {
-        fprintf(fp, "%s|%s|%d|%s|%d|%s|%s|%s|%d|%s\n",
+        fprintf(fp, "%s|%s|%d|%s|%d|%s|%s|%s|%d|%d|%s\n",
                 temp->studentID,
                 temp->name,
                 temp->batch,
@@ -824,6 +802,7 @@ void saveStudents()
                 temp->phone,
                 (temp->advisorID[0] == '\0') ? "-" : temp->advisorID,
                 temp->advisorFixed,
+                temp->feeCleared,
                 temp->password);
 
         temp = temp->nxt;
@@ -843,15 +822,10 @@ void addAdvisor()
     printf("Enter Advisor ID: ");
     readToken("Enter Advisor ID: ", newAdvisorID, 50);
 
-    Advisor *temp = advisorHead;
-    while (temp != NULL)
+    if (findAdvisorByID(newAdvisorID))
     {
-        if (!strcmp(temp->advisorID, newAdvisorID))
-        {
-            printf("\n[ERROR] This Advisor ID already exists!\n");
-            return;
-        }
-        temp = temp->nxt;
+        printf("\n[ERROR] This Advisor ID already exists!\n");
+        return;
     }
 
     Advisor *newAdvisor = malloc(sizeof(Advisor));
@@ -873,21 +847,7 @@ void addAdvisor()
     printf("Enter Password: ");
     readToken("Enter Password: ", newAdvisor->password, 100);
 
-    newAdvisor->nxt = NULL;
-
-    if (advisorHead == NULL)
-    {
-        advisorHead = newAdvisor;
-    }
-    else
-    {
-        temp = advisorHead;
-        while (temp->nxt != NULL)
-        {
-            temp = temp->nxt;
-        }
-        temp->nxt = newAdvisor;
-    }
+    list_append((void **)&advisorHead, newAdvisor, offsetof(Advisor, nxt));
 
     printf("\n[SUCCESS] Advisor added successfully!\n");
     saveAdvisors();
@@ -1378,7 +1338,7 @@ void advisorPanel(char advisorID[])
         printf("7. Manage Section Requests\n");
         printf("\n8. View Reports\n");
         printf("\n0. Logout\n");
-
+ 
         choice = readInt("\nEnter your choice: ");
 
         switch (choice)
@@ -1526,6 +1486,12 @@ void studentPanel(char studentID[])
         return;
     }
 
+    if (!temp->feeCleared)
+    {
+        printf("\n[INFO] Your registration fee is NOT cleared for semester %d.\n", temp->currentSemester);
+        printf("       Please clear your fee with the admin before submitting registration requests.\n");
+    }
+
     int choice;
     while (1)
     {
@@ -1557,6 +1523,7 @@ void studentPanel(char studentID[])
         printf("20. View Registration Request Status\n");
         printf("21. Respond to Advisor Suggestion\n");
         printf("22. View Academic Report (Grades, SGPA, CGPA)\n");
+        printf("23. View My Fee / Payment Status\n");
 
         printf("\n0. Logout\n");
 
@@ -1688,6 +1655,10 @@ void studentPanel(char studentID[])
             viewStudentAcademicReport(studentID);
             break;
 
+        case 23:
+            viewPaymentHistory(studentID);
+            break;
+
         case 0:
             printf("\nLogging out from Student Panel...\n");
             return;
@@ -1701,30 +1672,12 @@ void studentPanel(char studentID[])
 
 Student *findStudentByID(const char *studentID)
 {
-    Student *temp = studentHead;
-    while (temp != NULL)
-    {
-        if (strcmp(temp->studentID, studentID) == 0)
-        {
-            return temp;
-        }
-        temp = temp->nxt;
-    }
-    return NULL;
+    return list_find(studentHead, match_student_id, studentID, offsetof(Student, nxt));
 }
 
 Advisor *findAdvisorByID(const char *advisorID)
 {
-    Advisor *temp = advisorHead;
-    while (temp != NULL)
-    {
-        if (strcmp(temp->advisorID, advisorID) == 0)
-        {
-            return temp;
-        }
-        temp = temp->nxt;
-    }
-    return NULL;
+    return list_find(advisorHead, match_advisor_id, advisorID, offsetof(Advisor, nxt));
 }
 
 int studentExists(const char *studentID)
@@ -1807,6 +1760,7 @@ void displayStudentDetails(Student *student)
     printf("Email: %s\n", student->email);
     printf("Phone: %s\n", student->phone);
     printf("Advisor ID: %s\n", student->advisorID);
+    printf("Fee Cleared: %s\n", student->feeCleared ? "Yes" : "No");
 
     printf("=====================================\n");
 }
@@ -1826,36 +1780,18 @@ void displayAdvisorDetails(Advisor *advisor)
 // Release Heap Memory of Admin, Student & Advisor (Singly) Linked Lists
 void freeAdmins()
 {
-    Admin *temp;
-    while (adminHead != NULL)
-    {
-        temp = adminHead;
-        adminHead = adminHead->nxt;
-        free(temp);
-    }
+    list_free_all((void **)&adminHead, free, offsetof(Admin, nxt));
     printf("\n[SUCCESS] Admin memory released successfully!\n");
 }
 
 void freeStudents()
 {
-    Student *temp;
-    while (studentHead != NULL)
-    {
-        temp = studentHead;
-        studentHead = studentHead->nxt;
-        free(temp);
-    }
+    list_free_all((void **)&studentHead, free, offsetof(Student, nxt));
     printf("\n[SUCCESS] Student memory released successfully!\n");
 }
 
 void freeAdvisors()
 {
-    Advisor *temp;
-    while (advisorHead != NULL)
-    {
-        temp = advisorHead;
-        advisorHead = advisorHead->nxt;
-        free(temp);
-    }
+    list_free_all((void **)&advisorHead, free, offsetof(Advisor, nxt));
     printf("\n[SUCCESS] Advisor memory released successfully!\n");
 }

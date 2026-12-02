@@ -7,6 +7,7 @@
 #include "../include/course.h"
 #include "../include/registration.h"
 #include "../include/types.h"
+#include "../include/list.h"
 #include "../include/utils.h"
 
 GradeRecord *gradeHead = NULL;
@@ -74,16 +75,7 @@ static int nextAttemptNumber(const char *studentID, const char *courseCode)
 
 static void appendGradeRecord(GradeRecord *record)
 {
-    GradeRecord *tail;
-    record->nxt = NULL;
-    if (gradeHead == NULL)
-    {
-        gradeHead = record;
-        return;
-    }
-    tail = gradeHead;
-    while (tail->nxt != NULL) tail = tail->nxt;
-    tail->nxt = record;
+    list_append((void **)&gradeHead, record, offsetof(GradeRecord, nxt));
 }
 
 static void unlinkGradeRecord(GradeRecord *target)
@@ -227,13 +219,7 @@ int saveGrades(void)
 
 void freeGrades(void)
 {
-    GradeRecord *record;
-    while (gradeHead != NULL)
-    {
-        record = gradeHead;
-        gradeHead = gradeHead->nxt;
-        free(record);
-    }
+    list_free_all((void **)&gradeHead, free, offsetof(GradeRecord, nxt));
 }
 
 void deleteGradesForStudent(const char *studentID)

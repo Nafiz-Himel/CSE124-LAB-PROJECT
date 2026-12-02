@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -Iinclude
-SRC = src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c src/grades.c
+SRC = src/main.c src/utils.c src/reports.c src/dept_batch_section.c src/course.c src/registration.c src/section.c src/grades.c src/payment.c src/list.c
 TARGET = bin/app.exe
 TEST_TARGET = bin/registration_rules_test.exe
 TEST_SOURCES = src/utils.c src/dept_batch_section.c src/course.c src/registration.c src/section.c src/grades.c tests/registration_rules_test.c
