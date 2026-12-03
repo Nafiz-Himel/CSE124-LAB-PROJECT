@@ -134,6 +134,11 @@ void submitSectionPreferences(const char *studentID)
     SectionRequest *r;
     char pref[21];
     if (s == NULL) { printError("Student not found."); return; }
+    if (!s->feeCleared)
+    {
+        printError("Registration fee not cleared for this semester. Please clear your fee with the admin before requesting a section.");
+        return;
+    }
     if (!studentHasAdvisor(studentID))
     {
         printError("No advisor assigned to you. Ask an admin to assign one first.");
@@ -221,6 +226,11 @@ void respondToAlternativeSection(const char *studentID)
             printError("Unable to process alternative section.");
             return;
         }
+        if (!s->feeCleared)
+        {
+            printError("Registration fee not cleared. Cannot accept a section.");
+            return;
+        }
         if (strcmp(s->section, r->alternativeSection) == 0)
         {
             printError("You are already allocated to that section.");
@@ -255,6 +265,11 @@ void requestSectionChange(const char *studentID)
     SectionRequest *r;
     char pref[21];
     if (s == NULL) { printError("Student not found."); return; }
+    if (!s->feeCleared)
+    {
+        printError("Registration fee not cleared for this semester. Please clear your fee with the admin before requesting a section.");
+        return;
+    }
     if (!studentHasAdvisor(studentID))
     {
         printError("No advisor assigned to you. Ask an admin to assign one first.");
@@ -353,6 +368,12 @@ void manageSectionRequestsForAdvisor(const char *advisorID)
             s = findStudentByID(r->studentID);
             if (s == NULL) { printError("Student not found."); ui_pause(); continue; }
             if (s->batch != r->batch) { printError("Student batch no longer matches this request."); ui_pause(); continue; }
+            if (!s->feeCleared)
+            {
+                printError("Student fee is not cleared. Cannot assign a section.");
+                ui_pause();
+                continue;
+            }
             if (strcmp(s->section, r->preferredSection) == 0)
             {
                 printError("Student is already allocated to the requested section.");

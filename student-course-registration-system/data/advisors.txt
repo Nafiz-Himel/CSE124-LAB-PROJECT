@@ -10,3 +10,4 @@ ADV009|Demo Advisor 009|adv009@diu.edu.bd|01100000009|advisor009
 ADV010|Demo Advisor 010|adv010@diu.edu.bd|01100000010|advisor010
 ADV011|Demo Advisor 011|adv011@diu.edu.bd|01100000011|advisor011
 ADV012|Demo Advisor 012|adv012@diu.edu.bd|01100000012|advisor012
+ADV013|Name jani na 013|adv013@diu.edu.bd|01100000013|advisor013

@@ -243,6 +243,10 @@ void loadStudents()
         {
             newStudent->advisorID[0] = '\0';
         }
+        if (strcmp(newStudent->section, "-") == 0)
+        {
+            newStudent->section[0] = '\0';
+        }
         list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
     }
     fclose(fp);
@@ -565,25 +569,97 @@ void addStudent()
     readLine("Enter Student Name: ", newStudent->name, sizeof(newStudent->name));
     newStudent->batch = readInt("Enter Batch: ");
     if (findBatch(newStudent->batch) == NULL) { printError("Batch not found."); free(newStudent); return; }
-    readToken("Enter Section (or - for none): ", newStudent->section, 20);
-    if (strcmp(newStudent->section, "-") == 0) newStudent->section[0] = '\0';
-    if (newStudent->section[0] != '\0')
+    newStudent->feeCleared = readIntRange("Fee Status (0 = NOT CLEARED, 1 = CLEARED): ", 0, 1);
+    newStudent->section[0] = '\0';
+    if (newStudent->feeCleared)
     {
-        Section *sec = findSection(newStudent->batch, newStudent->section);
-        if (sec == NULL) { printError("Section not found for batch."); free(newStudent); return; }
-        if (countStudentsInSection(newStudent->batch, newStudent->section) >= sec->capacity)
-        { printError("Section is full."); free(newStudent); return; }
+        readToken("Enter Section (or - for none): ", newStudent->section, 20);
+        if (strcmp(newStudent->section, "-") == 0) newStudent->section[0] = '\0';
+        if (newStudent->section[0] != '\0')
+        {
+            Section *sec = findSection(newStudent->batch, newStudent->section);
+            if (sec == NULL) { printError("Section not found for batch."); free(newStudent); return; }
+            if (countStudentsInSection(newStudent->batch, newStudent->section) >= sec->capacity)
+            { printError("Section is full."); free(newStudent); return; }
+        }
+    }
+    else
+    {
+        printInfo("Fee is not cleared; the student will start without a section.");
     }
     newStudent->currentSemester = readIntRange("Enter Current Semester (1-12): ", 1, 12);
     readToken("Enter Email: ", newStudent->email, 100);
     readToken("Enter Phone: ", newStudent->phone, 20);
     newStudent->advisorID[0] = '\0';
     newStudent->advisorFixed = 0;
-    newStudent->feeCleared = 0;
     readToken("Enter Password: ", newStudent->password, 100);
     list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
     saveStudents();
     printSuccess("Student added successfully!");
+}
+
+static void reassignStudentIDReferences(const char *oldID, const char *newID)
+{
+    Registration *reg = registrationHead;
+    while (reg != NULL)
+    {
+        if (strcmp(reg->studentID, oldID) == 0)
+            strcpy(reg->studentID, newID);
+        reg = reg->nxt;
+    }
+
+    WaitQueue *q = waitQueueHead;
+    while (q != NULL)
+    {
+        WaitNode *wn = q->front;
+        while (wn != NULL)
+        {
+            if (strcmp(wn->studentID, oldID) == 0)
+                strcpy(wn->studentID, newID);
+            wn = wn->nxt;
+        }
+        q = q->nxt;
+    }
+
+    HistoryNode *h = historyTop;
+    while (h != NULL)
+    {
+        if (strcmp(h->studentID, oldID) == 0)
+            strcpy(h->studentID, newID);
+        h = h->nxt;
+    }
+
+    RegistrationRequest *rr = registrationRequestHead;
+    while (rr != NULL)
+    {
+        if (strcmp(rr->studentID, oldID) == 0)
+            strcpy(rr->studentID, newID);
+        rr = rr->nxt;
+    }
+
+    SectionRequest *sr = sectionRequestHead;
+    while (sr != NULL)
+    {
+        if (strcmp(sr->studentID, oldID) == 0)
+            strcpy(sr->studentID, newID);
+        sr = sr->nxt;
+    }
+
+    GradeRecord *g = gradeHead;
+    while (g != NULL)
+    {
+        if (strcmp(g->studentID, oldID) == 0)
+            strcpy(g->studentID, newID);
+        g = g->nxt;
+    }
+
+    Payment *p = paymentHead;
+    while (p != NULL)
+    {
+        if (strcmp(p->studentID, oldID) == 0)
+            strcpy(p->studentID, newID);
+        p = p->nxt;
+    }
 }
 
 void updateStudent()
@@ -617,25 +693,69 @@ void updateStudent()
         displayStudentDetails(temp);
 
         static const MenuItem update_stu_items[] = {
-            {1, "Update Name", NULL},
-            {2, "Update Batch", NULL},
-            {3, "Update Section", NULL},
-            {4, "Update Email", NULL},
-            {5, "Update Phone", NULL},
-            {6, "Update Current Semester", NULL},
+            {1, "Update Student ID", NULL},
+            {2, "Update Name", NULL},
+            {3, "Update Batch", NULL},
+            {4, "Update Section", NULL},
+            {5, "Update Current Semester", NULL},
+            {6, "Update Email", NULL},
+            {7, "Update Phone", NULL},
+            {8, "Update Advisor ID", NULL},
+            {9, "Update Fee Status", NULL},
             {0, "Save & Finish", NULL},
         };
 
-        choice = ui_menu_single("Update Fields", update_stu_items, 7);
+        choice = ui_menu_single("Update Fields", update_stu_items, 10);
 
         switch (choice)
         {
         case 1:
+        {
+            char newID[21];
+            readToken("Enter New Student ID: ", newID, 20);
+            if (newID[0] == '\0')
+            {
+                printError("Student ID cannot be empty.");
+                ui_pause();
+                break;
+            }
+            if (strcmp(newID, temp->studentID) == 0)
+            {
+                printInfo("Student ID unchanged.");
+                ui_pause();
+                break;
+            }
+            if (studentExists(newID))
+            {
+                printError("This Student ID already exists.");
+                ui_pause();
+                break;
+            }
+            {
+                char oldID[21];
+                strcpy(oldID, temp->studentID);
+                strcpy(temp->studentID, newID);
+                reassignStudentIDReferences(oldID, newID);
+                saveStudents();
+                saveRegistrations();
+                saveWaitlists();
+                saveHistory();
+                saveRegistrationRequests();
+                saveSectionRequests();
+                saveGrades();
+                savePayments();
+            }
+            printSuccess("Student ID updated successfully!");
+            ui_pause();
+            break;
+        }
+
+        case 2:
             readLine("Enter New Name: ", temp->name, sizeof(temp->name));
             printSuccess("Name updated successfully!");
             break;
 
-        case 2:
+        case 3:
         {
             int batch = readInt("Enter New Batch: ");
             if (findBatch(batch) == NULL) { printError("Batch not found."); ui_pause(); break; }
@@ -645,15 +765,24 @@ void updateStudent()
             ui_pause();
             break;
         }
-        case 3:
+
+        case 4:
         {
             char secName[21];
             readToken("Enter New Section (- to clear): ", secName, 20);
             if (strcmp(secName, "-") == 0) { temp->section[0] = '\0'; printSuccess("Section cleared."); ui_pause(); break; }
+            if (!temp->feeCleared)
+            {
+                printError("Fee is not cleared. Clear the fee before assigning a section.");
+                ui_pause();
+                break;
+            }
             {
                 Section *sec = findSection(temp->batch, secName);
                 if (sec == NULL) { printError("Section not found for batch."); ui_pause(); break; }
-                if (countStudentsInSection(temp->batch, secName) >= sec->capacity) { printError("Section is full."); ui_pause(); break; }
+                if (strcmp(temp->section, secName) != 0 &&
+                    countStudentsInSection(temp->batch, secName) >= sec->capacity)
+                { printError("Section is full."); ui_pause(); break; }
                 strcpy(temp->section, secName);
             }
             printSuccess("Section updated successfully!");
@@ -661,19 +790,56 @@ void updateStudent()
             break;
         }
 
-        case 4:
+        case 5:
+            temp->currentSemester = readIntRange("Enter New Current Semester (1-12): ", 1, 12);
+            printSuccess("Current semester updated successfully!");
+            break;
+
+        case 6:
             readToken("Enter New Email: ", temp->email, 100);
             printSuccess("Email updated successfully!");
             break;
 
-        case 5:
+        case 7:
             readToken("Enter New Phone: ", temp->phone, 20);
             printSuccess("Phone updated successfully!");
             break;
 
-        case 6:
-            temp->currentSemester = readIntRange("Enter New Current Semester (1-12): ", 1, 12);
-            printSuccess("Current semester updated successfully!");
+        case 8:
+        {
+            char newAdvisorID[51];
+            readToken("Enter New Advisor ID (- to clear): ", newAdvisorID, 50);
+            if (strcmp(newAdvisorID, "-") == 0)
+            {
+                temp->advisorID[0] = '\0';
+                temp->advisorFixed = 0;
+                printSuccess("Advisor cleared.");
+                ui_pause();
+                break;
+            }
+            if (!temp->feeCleared)
+            {
+                printError("Fee is not cleared. Clear the fee before assigning an advisor.");
+                ui_pause();
+                break;
+            }
+            if (findAdvisorByID(newAdvisorID) == NULL)
+            {
+                printError("Advisor not found.");
+                ui_pause();
+                break;
+            }
+            strcpy(temp->advisorID, newAdvisorID);
+            if (temp->currentSemester == 1 || temp->advisorFixed)
+                temp->advisorFixed = 1;
+            printSuccess("Advisor ID updated successfully!");
+            ui_pause();
+            break;
+        }
+
+        case 9:
+            temp->feeCleared = readIntRange("Enter New Fee Status (0 = NOT CLEARED, 1 = CLEARED): ", 0, 1);
+            printSuccess("Fee status updated successfully!");
             break;
 
         case 0:
@@ -838,7 +1004,7 @@ void saveStudents()
                 temp->studentID,
                 temp->name,
                 temp->batch,
-                temp->section,
+                (temp->section[0] == '\0') ? "-" : temp->section,
                 temp->currentSemester,
                 temp->email,
                 temp->phone,
@@ -1124,6 +1290,13 @@ void assignStudentToAdvisor()
         return;
     }
     displayStudentDetails(studentTemp);
+
+    if (!studentTemp->feeCleared)
+    {
+        ui_error("Fee is not cleared for %s.", studentTemp->studentID);
+        printInfo("Clear the fee before assigning an advisor.");
+        return;
+    }
 
     readToken("Enter Advisor ID: ", searchAdvisorID, 50);
     Advisor *advisorTemp = findAdvisorByID(searchAdvisorID);
