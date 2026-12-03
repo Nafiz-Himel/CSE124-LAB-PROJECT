@@ -1,6 +1,7 @@
 #include "../include/dept_batch_section.h"
 #include "../include/types.h"
 #include "../include/utils.h"
+#include "../include/ui.h"
 #include "../include/list.h"
 
 Batch *batchHead = NULL;
@@ -126,9 +127,26 @@ void addBatch()
 void listBatches()
 {
     Batch *t = batchHead;
+    int count = 0;
     if (!t) { printInfo("No batches found."); return; }
-    printf("\n%-10s\n", "Year");
-    while (t) { printf("%-10d\n", t->batchYear); t = t->nxt; }
+    ui_card_begin("Registered Batches");
+    ui_card_linef("%s%-12s %-14s%s", ui_c(C_BOLD), "Batch Year", "Sections", ui_c(C_RESET));
+    ui_card_divider();
+    while (t)
+    {
+        int secCount = 0;
+        for (Section *s = sectionHead; s != NULL; s = s->nxt)
+        {
+            if (s->batchYear == t->batchYear)
+                secCount++;
+        }
+        ui_card_linef("%-12d %d", t->batchYear, secCount);
+        count++;
+        t = t->nxt;
+    }
+    ui_card_divider();
+    ui_card_linef("Total batches: %d", count);
+    ui_card_end();
 }
 
 void deleteBatch()
@@ -149,12 +167,22 @@ void deleteBatch()
 void manageBatches()
 {
     int c;
+    static const MenuItem batch_items[] = {
+        {1, "Add Batch", NULL},
+        {2, "View All Batches", NULL},
+        {3, "Delete Batch", NULL},
+        {0, "Back", NULL},
+    };
     while (1)
     {
-        printf("\n--- Manage Batches ---\n1. Add\n2. View All\n3. Delete\n0. Back\n");
-        c = readInt("Choice: ");
-        if (c==1) addBatch(); else if (c==2) listBatches(); else if (c==3) deleteBatch(); else if (c==0) return;
-        else printError("Invalid choice.");
+        ui_clear();
+        ui_banner("MANAGE BATCHES", "Admin > Batches", "CSE Department", "");
+        c = ui_menu_single("Batch Operations", batch_items, 4);
+        if (c == 1) { addBatch(); ui_pause(); }
+        else if (c == 2) { listBatches(); ui_pause(); }
+        else if (c == 3) { deleteBatch(); ui_pause(); }
+        else if (c == 0) return;
+        else { printError("Invalid choice."); ui_pause(); }
     }
 }
 
@@ -180,14 +208,28 @@ void addSection()
 void listSections()
 {
     Section *t = sectionHead;
+    int count = 0;
     if (!t) { printInfo("No sections found."); return; }
-    printf("\n%-10s %-12s %-8s %-8s\n", "Batch", "Section", "Cap", "Filled");
+    ui_card_begin("All Sections");
+    ui_card_linef("%s%-8s %-10s %-6s %-7s %-20s %-6s%s",
+                  ui_c(C_BOLD), "Batch", "Section", "Cap", "Filled", "Occupancy", "Status", ui_c(C_RESET));
+    ui_card_divider();
     while (t)
     {
         int filled = countStudentsInSection(t->batchYear, t->sectionName);
-        printf("%-10d %-12s %-8d %-8d\n", t->batchYear, t->sectionName, t->capacity, filled);
+        char bar[160];
+        const char *st = (filled >= t->capacity) ? "FULL" : ((t->capacity - filled <= 5) ? "LOW" : "OPEN");
+        ui_format_bar(bar, sizeof(bar), (float)filled, (float)t->capacity, 14);
+        ui_card_linef("%-8d %-10s %-6d %-7d %s %3d%% %s",
+                      t->batchYear, t->sectionName, t->capacity, filled, bar,
+                      t->capacity > 0 ? (filled * 100) / t->capacity : 0,
+                      ui_status_badge(st));
+        count++;
         t = t->nxt;
     }
+    ui_card_divider();
+    ui_card_linef("Total sections: %d", count);
+    ui_card_end();
 }
 
 void deleteSection()
@@ -210,11 +252,21 @@ void deleteSection()
 void manageSections()
 {
     int c;
+    static const MenuItem sec_items[] = {
+        {1, "Add Section", NULL},
+        {2, "View All Sections", NULL},
+        {3, "Delete Section", NULL},
+        {0, "Back", NULL},
+    };
     while (1)
     {
-        printf("\n--- Manage Sections ---\n1. Add\n2. View All\n3. Delete\n0. Back\n");
-        c = readInt("Choice: ");
-        if (c==1) addSection(); else if (c==2) listSections(); else if (c==3) deleteSection(); else if (c==0) return;
-        else printError("Invalid choice.");
+        ui_clear();
+        ui_banner("MANAGE SECTIONS", "Admin > Sections", "Capacity: 40/section", "");
+        c = ui_menu_single("Section Operations", sec_items, 4);
+        if (c == 1) { addSection(); ui_pause(); }
+        else if (c == 2) { listSections(); ui_pause(); }
+        else if (c == 3) { deleteSection(); ui_pause(); }
+        else if (c == 0) return;
+        else { printError("Invalid choice."); ui_pause(); }
     }
 }

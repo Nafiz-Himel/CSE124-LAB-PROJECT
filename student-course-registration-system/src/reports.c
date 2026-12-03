@@ -6,6 +6,7 @@
 #include "../include/section.h"
 #include "../include/grades.h"
 #include "../include/utils.h"
+#include "../include/ui.h"
 #ifdef _WIN32
 #include <direct.h>
 #define MKDIR(path) _mkdir(path)
@@ -15,9 +16,62 @@
 #define MKDIR(path) mkdir(path, 0755)
 #endif
 
-void printLine()
+static char g_report_buffer[131072];
+static size_t g_report_length = 0;
+static char g_report_title[128];
+
+static void report_buffer_reset(const char *title)
 {
-    printf("------------------------------------------------------------\n");
+    g_report_length = 0;
+    g_report_buffer[0] = '\0';
+    snprintf(g_report_title, sizeof(g_report_title), "%s", title ? title : "Report");
+}
+
+static void report_buffer_append(const char *text)
+{
+    size_t len;
+    if (text == NULL)
+        return;
+    len = strlen(text);
+    if (g_report_length + len + 1 >= sizeof(g_report_buffer))
+        len = sizeof(g_report_buffer) - g_report_length - 1;
+    if (len > 0)
+    {
+        memcpy(g_report_buffer + g_report_length, text, len);
+        g_report_length += len;
+        g_report_buffer[g_report_length] = '\0';
+    }
+}
+
+static void report_display_buffer(void)
+{
+    const char *p = g_report_buffer;
+    char line[128];
+
+    ui_card_begin(g_report_title);
+    while (*p != '\0')
+    {
+        const char *nl = strchr(p, '\n');
+        size_t len = (nl != NULL) ? (size_t)(nl - p) : strlen(p);
+        size_t offset = 0;
+
+        if (len == 0)
+            ui_card_line("");
+        while (offset < len)
+        {
+            size_t chunk = len - offset;
+            if (chunk > 76)
+                chunk = 76;
+            memcpy(line, p + offset, chunk);
+            line[chunk] = '\0';
+            ui_card_line(line);
+            offset += chunk;
+        }
+        if (nl == NULL)
+            break;
+        p = nl + 1;
+    }
+    ui_card_end();
 }
 
 void exportReport(const char *name)
@@ -50,19 +104,20 @@ void exportReport(const char *name)
         fputc(ch, dst);
     fclose(src);
     fclose(dst);
-    printf("\n[SUCCESS] Report exported to %s\n", filename);
+    ui_success("Report exported to %s", filename);
 }
 
 FILE *openReport(const char *title)
 {
+    FILE *fp;
     MKDIR("reports");
-    FILE *fp = fopen("reports/last_report.txt", "w");
+    fp = fopen("reports/last_report.txt", "w");
     if (fp == NULL)
     {
-        printf("\n[ERROR] Unable to create report file.\n");
+        printError("Unable to create report file.");
         return NULL;
     }
-    printf("\n========== %s ==========\n", title);
+    report_buffer_reset(title);
     fprintf(fp, "========== %s ==========\n", title);
     return fp;
 }
@@ -71,13 +126,19 @@ void closeReport(FILE *fp)
 {
     if (fp != NULL)
         fclose(fp);
+    if (g_report_buffer[0] != '\0')
+        report_display_buffer();
+    g_report_length = 0;
+    g_report_buffer[0] = '\0';
 }
 
 void out(FILE *fp, const char *text)
 {
-    printf("%s", text);
+    if (text == NULL)
+        return;
     if (fp)
         fprintf(fp, "%s", text);
+    report_buffer_append(text);
 }
 
 void reportSystemSummary()
@@ -127,9 +188,7 @@ void reportSystemSummary()
         out(fp, buf);
     }
 
-    printLine();
-    if (fp)
-        fprintf(fp, "------------------------------------------------------------\n");
+    out(fp, "------------------------------------------------------------\n");
     out(fp, "Advisor Workload Snapshot:\n");
     ad = advisorHead;
     while (ad)
@@ -159,9 +218,7 @@ void reportAllStudents()
         return;
     snprintf(buf, sizeof(buf), "%-12s %-20s %-6s %-8s %-5s %-10s\n", "ID", "Name", "Batch", "Section", "Sem", "Advisor");
     out(fp, buf);
-    printLine();
-    if (fp)
-        fprintf(fp, "------------------------------------------------------------\n");
+    out(fp, "------------------------------------------------------------\n");
     while (s)
     {
         snprintf(buf, sizeof(buf), "%-12s %-20.20s %-6d %-8s %-5d %-10s\n",
@@ -184,18 +241,14 @@ void reportStudentsByBatchSection()
     Student *s;
     int count = 0;
     FILE *fp;
-    printf("Enter Batch (0 for ALL): ");
-    batch = readInt("Enter Batch Year: ");
-    printf("Enter Section (ALL for any): ");
-    readToken("Enter Section: ", section, 20);
+    batch = readInt("Enter Batch (0 for ALL): ");
+    readToken("Enter Section (ALL for any): ", section, 20);
     fp = openReport("STUDENTS BY BATCH/SECTION REPORT");
     if (!fp)
         return;
     snprintf(buf, sizeof(buf), "Filter Batch: %d, Section: %s\n", batch, section);
     out(fp, buf);
-    printLine();
-    if (fp)
-        fprintf(fp, "------------------------------------------------------------\n");
+    out(fp, "------------------------------------------------------------\n");
     s = studentHead;
     while (s)
     {
@@ -290,7 +343,6 @@ void reportAdvisorDetail()
     Student *s;
     int count = 0;
     FILE *fp;
-    printf("Enter Advisor ID: ");
     readToken("Enter Advisor ID: ", advisorID, 50);
     while (ad && strcmp(ad->advisorID, advisorID) != 0)
         ad = ad->nxt;
@@ -305,9 +357,7 @@ void reportAdvisorDetail()
     }
     snprintf(buf, sizeof(buf), "Advisor: %s (%s)\n", ad->advisorID, ad->name);
     out(fp, buf);
-    printLine();
-    if (fp)
-        fprintf(fp, "------------------------------------------------------------\n");
+    out(fp, "------------------------------------------------------------\n");
     s = studentHead;
     while (s)
     {
@@ -468,7 +518,7 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
     out(fp, buf);
 
     out(fp, "\nCourse Results:\n");
-    out(fp, "Code       Course                              Sem  Try  Grade Points Credits\n");
+    out(fp, "Code       Course                            Sem  Try  Grade Points Credits\n");
     found = 0;
     while (grade != NULL)
     {
@@ -477,11 +527,11 @@ static void writeStudentAcademicReport(FILE *fp, const Student *student)
             Course *course = findCourse(grade->courseCode);
             if (course == NULL)
             {
-                printError("A grade record references a missing course.");
+                out(fp, "A grade record references a missing course.\n");
                 grade = grade->nxt;
                 continue;
             }
-            snprintf(buf, sizeof(buf), "%-10s %-35.35s %-4d %-4d %-5s %-6.2f %-7.1f\n",
+            snprintf(buf, sizeof(buf), "%-10s %-34.34s %-4d %-4d %-5s %-6.2f %-6.1f\n",
                      grade->courseCode, course->name, grade->semester, grade->attempt,
                      grade->letterGrade, gradePointFromLetter(grade->letterGrade),
                      course->credits);
@@ -770,18 +820,19 @@ static int viewAdvisorRegistrationAndRequestReport(const char *advisorID)
 
 void viewAdvisorReports(const char *advisorID)
 {
+    static const MenuItem advisor_report_items[] = {
+        {1, "Assigned Student Academic Report", NULL},
+        {2, "Assigned Students' Academic Summary", NULL},
+        {3, "Registration & Section Request Report", NULL},
+        {4, "Export Last Report", NULL},
+        {0, "Back", NULL},
+    };
     int choice;
     int lastAdvisorReportAvailable = 0;
 
     while (1)
     {
-        printf("\n========== ADVISOR REPORTS MENU ==========\n");
-        printf("1. Assigned Student Academic Report\n");
-        printf("2. Assigned Students' Academic Summary\n");
-        printf("3. Registration & Section Request Report\n");
-        printf("4. Export Last Report\n");
-        printf("0. Back\n");
-        choice = readInt("Enter choice: ");
+        choice = ui_menu_single("Advisor Reports", advisor_report_items, 5);
 
         switch (choice)
         {
@@ -819,34 +870,39 @@ void viewAdvisorReports(const char *advisorID)
 void viewStudentAcademicReport(const char *studentID)
 {
     Student *student = findStudentByID(studentID);
+    FILE *fp;
     if (student == NULL)
     {
         printError("Student not found.");
         return;
     }
-    printf("\n========== MY ACADEMIC REPORT ==========\n");
-    writeStudentAcademicReport(NULL, student);
+    fp = openReport("MY ACADEMIC REPORT");
+    if (fp == NULL)
+        return;
+    writeStudentAcademicReport(fp, student);
+    closeReport(fp);
 }
 
 void viewReports()
 {
+    static const MenuItem report_items[] = {
+        {1, "System Summary", NULL},
+        {2, "All Students", NULL},
+        {3, "Students by Batch/Section", NULL},
+        {4, "Advisor Workload", NULL},
+        {5, "Unassigned Students", NULL},
+        {6, "Advisor Detail", NULL},
+        {7, "Course/Registration Summary", NULL},
+        {8, "Section & Request Summary", NULL},
+        {9, "Registration History", NULL},
+        {10, "Student Academic Report", NULL},
+        {11, "Export Last Report", NULL},
+        {0, "Back", NULL},
+    };
     int choice;
     while (1)
     {
-        printf("\n========== REPORTS MENU ==========\n");
-        printf("1. System Summary\n");
-        printf("2. All Students\n");
-        printf("3. Students by Batch/Section\n");
-        printf("4. Advisor Workload\n");
-        printf("5. Unassigned Students\n");
-        printf("6. Advisor Detail\n");
-        printf("7. Course/Registration Summary\n");
-        printf("8. Section & Request Summary\n");
-        printf("9. Registration History\n");
-        printf("10. Student Academic Report\n");
-        printf("11. Export Last Report\n");
-        printf("0. Back\n");
-        choice = readInt("Enter choice: ");
+        choice = ui_menu_single("Reports", report_items, 12);
 
         switch (choice)
         {

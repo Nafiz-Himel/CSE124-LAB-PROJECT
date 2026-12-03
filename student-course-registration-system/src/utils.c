@@ -1,4 +1,5 @@
 #include "../include/utils.h"
+#include "../include/ui.h"
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -25,15 +26,17 @@ int readInt(const char *prompt)
     int result;
     while (1)
     {
-        printf("%s", prompt);
+        ui_prompt(prompt);
         result = scanf("%d", &value);
+        if (result == EOF)
+            return 0;
         if (result == 1)
         {
             clearInputBuffer();
             return value;
         }
         clearInputBuffer();
-        printf("\n[ERROR] Invalid number. Please try again.\n");
+        ui_error("Invalid number. Please try again.");
     }
 }
 
@@ -43,11 +46,13 @@ int readIntRange(const char *prompt, int min, int max)
     while (1)
     {
         value = readInt(prompt);
+        if (feof(stdin))
+            return min;
         if (value >= min && value <= max)
         {
             return value;
         }
-        printf("\n[ERROR] Please enter a value between %d and %d.\n", min, max);
+        ui_error("Please enter a value between %d and %d.", min, max);
     }
 }
 
@@ -57,15 +62,17 @@ float readFloat(const char *prompt)
     int result;
     while (1)
     {
-        printf("%s", prompt);
+        ui_prompt(prompt);
         result = scanf("%f", &value);
+        if (result == EOF)
+            return 0.0f;
         if (result == 1)
         {
             clearInputBuffer();
             return value;
         }
         clearInputBuffer();
-        printf("\n[ERROR] Invalid number. Please try again.\n");
+        ui_error("Invalid number. Please try again.");
     }
 }
 
@@ -75,11 +82,13 @@ float readFloatRange(const char *prompt, float min, float max)
     while (1)
     {
         value = readFloat(prompt);
+        if (feof(stdin))
+            return min;
         if (value >= min && value <= max)
         {
             return value;
         }
-        printf("\n[ERROR] Please enter a value between %.1f and %.1f.\n", min, max);
+        ui_error("Please enter a value between %.1f and %.1f.", min, max);
     }
 }
 
@@ -88,9 +97,15 @@ void readToken(const char *prompt, char *buffer, int width)
     char format[16];
     while (1)
     {
-        printf("%s", prompt);
+        ui_prompt(prompt);
         snprintf(format, sizeof(format), "%%%ds", width);
-        if (scanf(format, buffer) == 1)
+        int res = scanf(format, buffer);
+        if (res == EOF)
+        {
+            buffer[0] = '\0';
+            return;
+        }
+        if (res == 1)
         {
             clearInputBuffer();
             if (!isEmptyString(buffer))
@@ -102,7 +117,7 @@ void readToken(const char *prompt, char *buffer, int width)
         {
             clearInputBuffer();
         }
-        printf("\n[ERROR] Input cannot be empty.\n");
+        ui_error("Input cannot be empty.");
     }
 }
 
@@ -111,9 +126,15 @@ void readLine(const char *prompt, char *buffer, int size)
     char format[16];
     while (1)
     {
-        printf("%s", prompt);
+        ui_prompt(prompt);
         snprintf(format, sizeof(format), " %%%d[^\n]", size - 1);
-        if (scanf(format, buffer) == 1)
+        int res = scanf(format, buffer);
+        if (res == EOF)
+        {
+            buffer[0] = '\0';
+            return;
+        }
+        if (res == 1)
         {
             clearInputBuffer();
             if (!isEmptyString(buffer))
@@ -125,7 +146,7 @@ void readLine(const char *prompt, char *buffer, int size)
         {
             clearInputBuffer();
         }
-        printf("\n[ERROR] Input cannot be empty.\n");
+        ui_error("Input cannot be empty.");
     }
 }
 
@@ -134,8 +155,11 @@ int confirmYesNo(const char *prompt)
     char c;
     while (1)
     {
-        printf("%s", prompt);
-        if (scanf(" %c", &c) == 1)
+        ui_prompt(prompt);
+        int res = scanf(" %c", &c);
+        if (res == EOF)
+            return 0;
+        if (res == 1)
         {
             clearInputBuffer();
             if (c == 'Y' || c == 'y') return 1;
@@ -145,7 +169,7 @@ int confirmYesNo(const char *prompt)
         {
             clearInputBuffer();
         }
-        printf("\n[ERROR] Please enter Y or N.\n");
+        ui_error("Please enter Y or N.");
     }
 }
 
@@ -159,19 +183,50 @@ int isEmptyString(const char *s)
     return 1;
 }
 
+int containsIgnoreCase(const char *haystack, const char *needle)
+{
+    if (!haystack || !needle) return 0;
+    const char *h = haystack;
+    while (*h)
+    {
+        const char *a = h;
+        const char *b = needle;
+        while (*a && *b && toupper((unsigned char)*a) == toupper((unsigned char)*b))
+        {
+            a++;
+            b++;
+        }
+        if (*b == '\0') return 1;
+        h++;
+    }
+    return 0;
+}
+
+int equalsIgnoreCase(const char *a, const char *b)
+{
+    if (!a || !b) return 0;
+    while (*a && *b)
+    {
+        if (toupper((unsigned char)*a) != toupper((unsigned char)*b)) return 0;
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
 void printSuccess(const char *msg)
 {
-    printf("\n[SUCCESS] %s\n", msg);
+    ui_success("%s", msg);
 }
 
 void printError(const char *msg)
 {
-    printf("\n[ERROR] %s\n", msg);
+    ui_error("%s", msg);
 }
 
 void printInfo(const char *msg)
 {
-    printf("\n[INFO] %s\n", msg);
+    ui_info("%s", msg);
 }
 
 void ensureDataDir()

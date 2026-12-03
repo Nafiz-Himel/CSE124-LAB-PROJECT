@@ -6,11 +6,34 @@
 #include "../include/payment.h"
 #include "../include/list.h"
 #include "../include/utils.h"
+#include "../include/ui.h"
 
 Registration *registrationHead = NULL;
 WaitQueue *waitQueueHead = NULL;
 HistoryNode *historyTop = NULL;
 RegistrationRequest *registrationRequestHead = NULL;
+
+static int waitlistPosition(const char *courseCode, const char *section, const char *studentID)
+{
+    WaitQueue *q = waitQueueHead;
+    while (q != NULL)
+    {
+        if (strcmp(q->courseCode, courseCode) == 0 && strcmp(q->section, section) == 0)
+        {
+            WaitNode *n = q->front;
+            int position = 1;
+            while (n != NULL)
+            {
+                if (strcmp(n->studentID, studentID) == 0)
+                    return position;
+                position++;
+                n = n->nxt;
+            }
+        }
+        q = q->nxt;
+    }
+    return 0;
+}
 
 static int match_waitqueue_by_course_section(const void *node, const void *key)
 {
@@ -49,16 +72,19 @@ static RegistrationRequest *findRegistrationRequestByID(const char *requestID)
     return list_find(registrationRequestHead, match_registration_request_by_id, requestID, offsetof(RegistrationRequest, nxt));
 }
 
+static int match_registration_request_pending(const void *node, const void *key)
+{
+    const RegistrationRequest *r = (const RegistrationRequest *)node;
+    const char **k = (const char **)key;
+    return strcmp(r->studentID, k[0]) == 0 &&
+           strcmp(r->courseCode, k[1]) == 0 &&
+           (strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "SUGGESTED") == 0);
+}
+
 static int hasPendingRegistrationRequest(const char *studentID, const char *courseCode)
 {
-    RegistrationRequest *r = registrationRequestHead;
-    while (r != NULL)
-    {
-        if (strcmp(r->studentID, studentID) == 0 && strcmp(r->courseCode, courseCode) == 0 &&
-            (strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "SUGGESTED") == 0)) return 1;
-        r = r->nxt;
-    }
-    return 0;
+    const char *key[2] = { studentID, courseCode };
+    return list_find(registrationRequestHead, match_registration_request_pending, key, offsetof(RegistrationRequest, nxt)) != NULL;
 }
 
 static int nextRegistrationRequestSeq(void)
@@ -543,19 +569,14 @@ static Registration *createRegistration(const char *studentID, const char *cours
     return r;
 }
 
+static int match_registration_ptr(const void *node, const void *key)
+{
+    return node == key;
+}
+
 static void removeRegistrationRecord(Registration *target)
 {
-    Registration *r = registrationHead;
-    Registration *previous = NULL;
-    while (r != NULL && r != target)
-    {
-        previous = r;
-        r = r->nxt;
-    }
-    if (r == NULL) return;
-    if (previous == NULL) registrationHead = r->nxt;
-    else previous->nxt = r->nxt;
-    free(r);
+    list_delete((void **)&registrationHead, match_registration_ptr, target, free, offsetof(Registration, nxt));
 }
 
 void registerCourseForStudent(const char *studentID)
@@ -648,7 +669,7 @@ void submitRegistrationRequest(const char *studentID)
         printError("Credit limit exceeded (max 18).");
         return;
     }
-    printf("\n--- Sections for Batch %d (Course %s) ---\n", s->batch, code);
+    ui_info("Sections for Batch %d (Course %s)", s->batch, code);
     viewAvailableSectionsForStudent(studentID);
     readToken("Enter preferred section: ", pref, 20);
     sec = findSection(s->batch, pref);
@@ -669,14 +690,7 @@ void submitRegistrationRequest(const char *studentID)
     r->advisorSuggestedSection[0] = '\0';
     r->studentResponse[0] = '\0';
     strcpy(r->status, "PENDING");
-    r->nxt = NULL;
-    if (registrationRequestHead == NULL) registrationRequestHead = r;
-    else
-    {
-        RegistrationRequest *t = registrationRequestHead;
-        while (t->nxt != NULL) t = t->nxt;
-        t->nxt = r;
-    }
+    list_append((void **)&registrationRequestHead, r, offsetof(RegistrationRequest, nxt));
     saveRegistrationRequests();
     pushHistory(studentID, "REG_REQ", code, pref);
     saveHistory();
@@ -687,49 +701,60 @@ void viewRegistrationRequestStatus(const char *studentID)
 {
     RegistrationRequest *r = registrationRequestHead;
     int found = 0;
-    printf("\n--- Registration Requests ---\n");
-    printf("%-10s %-10s %-32s %-8s %-8s %-12s %-10s %s\n",
-           "ReqID", "Course", "Title", "Sem", "Pref", "AdvSug", "Response", "Status");
+
+    ui_card_begin("Registration Requests");
+    ui_card_linef("%s%-8s %-9s %-18s %-3s %-7s %-7s %-6s %s%s",
+                  ui_c(C_BOLD), "ReqID", "Course", "Title", "Sem", "Pref",
+                  "AdvSug", "Resp", "Status", ui_c(C_RESET));
+    ui_card_divider();
     while (r != NULL)
     {
         if (strcmp(r->studentID, studentID) == 0)
         {
-            printf("%-10s %-10s %-32.32s %-8d %-8s %-12s %-10s %s\n",
-                   r->requestID, r->courseCode, r->courseTitle, r->semester,
-                   r->preferredSection,
-                   r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
-                   r->studentResponse[0] == '\0' ? "-" : r->studentResponse,
-                   r->status);
+            ui_card_linef("%-8s %-9s %-18.18s %-3d %-7s %-7s %-6s %s",
+                          r->requestID, r->courseCode, r->courseTitle, r->semester,
+                          r->preferredSection,
+                          r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
+                          r->studentResponse[0] == '\0' ? "-" : r->studentResponse,
+                          ui_status_badge(r->status));
             found = 1;
         }
         r = r->nxt;
     }
-    if (!found) printInfo("No registration requests found.");
+    if (!found)
+        ui_card_linef("%sNo registration requests found.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void respondToAdvisorSuggestion(const char *studentID)
 {
     RegistrationRequest *r = registrationRequestHead;
     int found = 0;
-    printf("\n--- Advisor Section Suggestions ---\n");
+
+    ui_card_begin("Advisor Section Suggestions");
+    ui_card_linef("%s%-10s %-10s %-26s %-10s %s%s",
+                  ui_c(C_BOLD), "ReqID", "Course", "Title", "Preferred", "Suggested", ui_c(C_RESET));
+    ui_card_divider();
     while (r != NULL)
     {
         if (strcmp(r->studentID, studentID) == 0 &&
             strcmp(r->status, "SUGGESTED") == 0 &&
             r->studentResponse[0] == '\0')
         {
-            printf("ReqID: %s | Course: %s (%s) | Preferred: %s | Suggested: %s\n",
-                   r->requestID, r->courseCode, r->courseTitle,
-                   r->preferredSection, r->advisorSuggestedSection);
+            ui_card_linef("%-10s %-10s %-26.26s %-10s %s",
+                          r->requestID, r->courseCode, r->courseTitle,
+                          r->preferredSection,
+                          ui_status_badge(r->advisorSuggestedSection));
             found = 1;
         }
         r = r->nxt;
     }
     if (!found)
-    {
-        printInfo("No advisor suggestion is pending your response.");
+        ui_card_linef("%sNo advisor suggestion is pending your response.%s",
+                      ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
+    if (!found)
         return;
-    }
     {
         char reqID[21];
         readToken("Enter Request ID to respond: ", reqID, 20);
@@ -772,40 +797,49 @@ static int isRequestForAdvisor(const RegistrationRequest *r, const char *advisor
 
 void manageRegistrationRequestsForAdvisor(const char *advisorID)
 {
+    static const MenuItem request_items[] = {
+        {1, "View Active Requests", NULL},
+        {2, "Approve Request", NULL},
+        {3, "Suggest Alternative Section", NULL},
+        {4, "Complete Registration (after student accepts)", NULL},
+        {5, "Reject Request", NULL},
+        {0, "Back", NULL},
+    };
     int choice;
+
     while (1)
     {
-        printf("\n--- Advisor Registration Requests ---\n");
-        printf("1. View Active Requests\n");
-        printf("2. Approve Request\n");
-        printf("3. Suggest Alternative Section\n");
-        printf("4. Complete Registration (after student accepts)\n");
-        printf("5. Reject Request\n");
-        printf("0. Back\n");
-        choice = readInt("Enter choice: ");
+        choice = ui_menu_single("Advisor Registration Requests", request_items, 6);
         if (choice == 0) return;
 
         if (choice == 1)
         {
             RegistrationRequest *r = registrationRequestHead;
             int found = 0;
-            printf("%-10s %-12s %-10s %-32s %-8s %-8s %-12s %s\n",
-                   "ReqID", "Student", "Course", "Title", "Sem", "Pref", "AdvSug", "Status");
+            ui_card_begin("Active Registration Requests");
+            ui_card_linef("%s%-8s %-10s %-8s %-17s %-3s %-6s %-7s %s%s",
+                          ui_c(C_BOLD), "ReqID", "Student", "Course", "Title", "Sem",
+                          "Pref", "AdvSug", "Status", ui_c(C_RESET));
+            ui_card_divider();
             while (r != NULL)
             {
                 if ((strcmp(r->status, "PENDING") == 0 || strcmp(r->status, "SUGGESTED") == 0) &&
                     isRequestForAdvisor(r, advisorID))
                 {
-                    printf("%-10s %-12s %-10s %-32.32s %-8d %-8s %-12s %s\n",
-                           r->requestID, r->studentID, r->courseCode, r->courseTitle, r->semester,
-                           r->preferredSection,
-                           r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
-                           r->status);
+                    ui_card_linef("%-8s %-10s %-8s %-17.17s %-3d %-6s %-7s %s",
+                                  r->requestID, r->studentID, r->courseCode,
+                                  r->courseTitle, r->semester,
+                                  r->preferredSection,
+                                  r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
+                                  ui_status_badge(r->status));
                     found = 1;
                 }
                 r = r->nxt;
             }
-            if (!found) printInfo("No active registration requests for your assigned students.");
+            if (!found)
+                ui_card_linef("%sNo active registration requests for your assigned students.%s",
+                              ui_c(C_GRAY), ui_c(C_RESET));
+            ui_card_end();
         }
         else if (choice == 2)
         {
@@ -1004,7 +1038,7 @@ void dropCourseForStudent(const char *studentID)
                 saveWaitlists();
                 pushHistory(nextID, "PROMOTED", savedCode, savedSection);
                 saveHistory();
-                printf("\n[INFO] Waitlisted student %s promoted to REGISTERED.\n", nextID);
+                ui_info("Waitlisted student %s promoted to REGISTERED.", nextID);
             }
         }
     }
@@ -1017,60 +1051,94 @@ void viewRegisteredCoursesForStudent(const char *studentID)
 {
     Registration *r = registrationHead;
     int count = 0;
-    printf("\n--- Registered Courses ---\n");
+
+    ui_card_begin("Registered Courses");
+    ui_card_linef("%s%-10s %-28s %-10s %s%s",
+                  ui_c(C_BOLD), "Code", "Course", "Section", "Status", ui_c(C_RESET));
+    ui_card_divider();
     while (r != NULL)
     {
         if (strcmp(r->studentID, studentID) == 0)
         {
-            printf("%s | %s | %s\n", r->courseCode, r->section, r->status);
+            Course *course = findCourse(r->courseCode);
+            ui_card_linef("%-10s %-28.28s %-10s %s",
+                          r->courseCode,
+                          course == NULL ? "Unknown course" : course->name,
+                          r->section, ui_status_badge(r->status));
             count++;
         }
         r = r->nxt;
     }
-    if (count == 0) printf("No registration records.\n");
+    if (count == 0)
+        ui_card_linef("%sNo registration records.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void viewTotalCreditsForStudent(const char *studentID)
 {
     float registered = countRegisteredCredits(studentID);
     float pending = countPendingCredits(studentID);
-    printf("\nRegistered/waitlisted credits: %.1f\n", registered);
-    printf("Pending/suggested request credits: %.1f\n", pending);
-    printf("Total committed credits: %.1f / 18\n", registered + pending);
+    float total = registered + pending;
+    const char *warn = (total > 18.0f) ? "Over credit limit!" : NULL;
+
+    ui_card_begin("Credit Summary");
+    ui_card_linef("%-24s : %.1f cr", "Registered / Waitlisted", registered);
+    ui_card_linef("%-24s : %.1f cr", "Pending / Suggested", pending);
+    ui_card_linef("%-24s : %.1f / 18.0 cr", "Total Committed", total);
+    ui_card_end();
+    ui_print_meter_line("Credits: ", total, 18.0f, 18, "cr", warn);
 }
 
 void viewWaitingListStatusForStudent(const char *studentID)
 {
     Registration *r = registrationHead;
     int found = 0;
-    printf("\n--- Waiting List Status ---\n");
+
+    ui_card_begin("Waiting List Status");
+    ui_card_linef("%s%-10s %-28s %-10s %-6s %s%s",
+                  ui_c(C_BOLD), "Code", "Course", "Section", "Pos", "Status", ui_c(C_RESET));
+    ui_card_divider();
     while (r != NULL)
     {
         if (strcmp(r->studentID, studentID) == 0 && strcmp(r->status, "WAITING") == 0)
         {
-            printf("%s | %s | WAITING\n", r->courseCode, r->section);
+            Course *course = findCourse(r->courseCode);
+            ui_card_linef("%-10s %-28.28s %-10s %-6d %s",
+                          r->courseCode,
+                          course == NULL ? "Unknown course" : course->name,
+                          r->section,
+                          waitlistPosition(r->courseCode, r->section, studentID),
+                          ui_status_badge(r->status));
             found = 1;
         }
         r = r->nxt;
     }
-    if (!found) printInfo("No waiting list entries.");
+    if (!found)
+        ui_card_linef("%sNo waiting list entries.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void viewRegistrationHistoryForStudent(const char *studentID)
 {
     HistoryNode *h = historyTop;
     int found = 0;
-    printf("\n--- Registration History ---\n");
+
+    ui_card_begin("Registration History");
+    ui_card_linef("%s%-14s %-10s %-10s%s",
+                  ui_c(C_BOLD), "Action", "Course", "Section", ui_c(C_RESET));
+    ui_card_divider();
     while (h != NULL)
     {
         if (strcmp(h->studentID, studentID) == 0)
         {
-            printf("%s | %s | %s\n", h->action, h->courseCode, h->section);
+            ui_card_linef("%-14s %-10s %-10s", h->action, h->courseCode, h->section);
             found = 1;
         }
         h = h->nxt;
     }
-    if (!found) printInfo("No history records.");
+    if (!found)
+        ui_card_linef("%sNo history records.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void viewStudentRegistrationForAdvisor(const char *advisorID)
@@ -1090,28 +1158,46 @@ void viewStudentRegistrationForAdvisor(const char *advisorID)
 
 void manageRegistrationForAdvisor(const char *advisorID)
 {
+    static const MenuItem registration_items[] = {
+        {1, "View Assigned Students' Registrations", NULL},
+        {2, "Register Student to Course (Override)", NULL},
+        {3, "Drop Student from Course", NULL},
+        {4, "View Assigned Students' Waitlists", NULL},
+        {5, "View All Registration Requests", NULL},
+        {0, "Back", NULL},
+    };
     int c;
     char studentID[21];
+
     while (1)
     {
-        printf("\n--- Manage Registration ---\n");
-        printf("1. View Assigned Students' Registrations\n2. Register Student to Course (Override)\n");
-        printf("3. Drop Student from Course\n4. View Assigned Students' Waitlists\n5. View All Registration Requests\n0. Back\n");
-        c = readInt("Choice: ");
+        c = ui_menu_single("Manage Registration", registration_items, 6);
         if (c == 1)
         {
             Registration *r = registrationHead;
             int found = 0;
+            ui_card_begin("Assigned Students' Registrations");
+            ui_card_linef("%s%-12s %-10s %-28s %-10s %s%s",
+                          ui_c(C_BOLD), "Student", "Code", "Course", "Section",
+                          "Status", ui_c(C_RESET));
+            ui_card_divider();
             while (r != NULL)
             {
                 if (isStudentForAdvisor(r->studentID, advisorID))
                 {
-                    printf("%s | %s | %s | %s\n", r->studentID, r->courseCode, r->section, r->status);
+                    Course *course = findCourse(r->courseCode);
+                    ui_card_linef("%-12s %-10s %-28.28s %-10s %s",
+                                  r->studentID, r->courseCode,
+                                  course == NULL ? "Unknown course" : course->name,
+                                  r->section, ui_status_badge(r->status));
                     found = 1;
                 }
                 r = r->nxt;
             }
-            if (!found) printInfo("No registrations for your assigned students.");
+            if (!found)
+                ui_card_linef("%sNo registrations for your assigned students.%s",
+                              ui_c(C_GRAY), ui_c(C_RESET));
+            ui_card_end();
         }
         else if (c == 2)
         {
@@ -1131,47 +1217,61 @@ void manageRegistrationForAdvisor(const char *advisorID)
         {
             WaitQueue *q = waitQueueHead;
             int found = 0;
+            ui_card_begin("Assigned Students' Waitlists");
+            ui_card_linef("%s%-10s %-10s %-6s %-12s%s",
+                          ui_c(C_BOLD), "Course", "Section", "Pos", "Student", ui_c(C_RESET));
+            ui_card_divider();
             while (q != NULL)
             {
                 WaitNode *n = q->front;
                 int pos = 1;
-                int queueFound = 0;
                 while (n != NULL)
                 {
                     if (isStudentForAdvisor(n->studentID, advisorID))
                     {
-                        if (!queueFound)
-                        {
-                            printf("\n%s | %s:\n", q->courseCode, q->section);
-                            queueFound = 1;
-                        }
-                        printf("  %d. %s\n", pos++, n->studentID);
+                        ui_card_linef("%-10s %-10s %-6d %-12s",
+                                      q->courseCode, q->section, pos, n->studentID);
                         found = 1;
                     }
+                    pos++;
                     n = n->nxt;
                 }
                 q = q->nxt;
             }
-            if (!found) printInfo("No waitlists for your assigned students.");
+            if (!found)
+                ui_card_linef("%sNo waitlists for your assigned students.%s",
+                              ui_c(C_GRAY), ui_c(C_RESET));
+            ui_card_end();
         }
         else if (c == 5)
         {
             RegistrationRequest *r = registrationRequestHead;
             int count = 0;
+            ui_card_begin("All Registration Requests");
+            ui_card_linef("%s%-8s %-12s %-8s %-8s %-8s %-8s%s",
+                          ui_c(C_BOLD), "ReqID", "Student", "Course", "Pref",
+                          "Sug", "Resp", "Status", ui_c(C_RESET));
+            ui_card_divider();
             while (r != NULL)
             {
                 if (isRequestForAdvisor(r, advisorID))
                 {
-                    printf("%s | %s | %s | %s | %s | %s | %s\n", r->requestID, r->studentID,
-                           r->courseCode, r->preferredSection, r->status,
-                           r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
-                           r->studentResponse[0] == '\0' ? "-" : r->studentResponse);
+                    ui_card_linef("%-8s %-12s %-8s %-8s %-8s %-8s %s",
+                                  r->requestID, r->studentID, r->courseCode,
+                                  r->preferredSection,
+                                  r->advisorSuggestedSection[0] == '\0' ? "-" : r->advisorSuggestedSection,
+                                  r->studentResponse[0] == '\0' ? "-" : r->studentResponse,
+                                  ui_status_badge(r->status));
                     count++;
                 }
                 r = r->nxt;
             }
-            if (count == 0) printInfo("No registration requests for your assigned students.");
-            else printf("Total requests: %d\n", count);
+            if (count == 0)
+                ui_card_linef("%sNo registration requests for your assigned students.%s",
+                              ui_c(C_GRAY), ui_c(C_RESET));
+            ui_card_divider();
+            ui_card_linef("Total requests: %d", count);
+            ui_card_end();
         }
         else if (c == 0) return;
         else printError("Invalid choice.");

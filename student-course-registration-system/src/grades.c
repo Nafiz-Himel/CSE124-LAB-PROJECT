@@ -9,6 +9,7 @@
 #include "../include/types.h"
 #include "../include/list.h"
 #include "../include/utils.h"
+#include "../include/ui.h"
 
 GradeRecord *gradeHead = NULL;
 
@@ -44,18 +45,26 @@ float gradePointFromLetter(const char *letterGrade)
     return -1.0f;
 }
 
+static int match_grade_ptr(const void *node, const void *key)
+{
+    return node == key;
+}
+
+static int match_grade_attempt(const void *node, const void *key)
+{
+    const GradeRecord *g = (const GradeRecord *)node;
+    const char **k = (const char **)key;
+    return strcmp(g->studentID, k[0]) == 0 &&
+           strcmp(g->courseCode, k[1]) == 0 &&
+           g->attempt == atoi(k[2]);
+}
+
 static GradeRecord *findAttempt(const char *studentID, const char *courseCode, int attempt)
 {
-    GradeRecord *record = gradeHead;
-    while (record != NULL)
-    {
-        if (strcmp(record->studentID, studentID) == 0 &&
-            strcmp(record->courseCode, courseCode) == 0 &&
-            record->attempt == attempt)
-            return record;
-        record = record->nxt;
-    }
-    return NULL;
+    char attempt_buf[16];
+    snprintf(attempt_buf, sizeof(attempt_buf), "%d", attempt);
+    const char *key[3] = { studentID, courseCode, attempt_buf };
+    return list_find(gradeHead, match_grade_attempt, key, offsetof(GradeRecord, nxt));
 }
 
 static int nextAttemptNumber(const char *studentID, const char *courseCode)
@@ -80,30 +89,20 @@ static void appendGradeRecord(GradeRecord *record)
 
 static void unlinkGradeRecord(GradeRecord *target)
 {
-    GradeRecord *record = gradeHead;
-    GradeRecord *previous = NULL;
-    while (record != NULL && record != target)
-    {
-        previous = record;
-        record = record->nxt;
-    }
-    if (record == NULL) return;
-    if (previous == NULL) gradeHead = record->nxt;
-    else previous->nxt = record->nxt;
-    free(record);
+    list_delete((void **)&gradeHead, match_grade_ptr, target, free, offsetof(GradeRecord, nxt));
+}
+
+static int match_grade_student_course(const void *node, const void *key)
+{
+    const GradeRecord *g = (const GradeRecord *)node;
+    const char **k = (const char **)key;
+    return strcmp(g->studentID, k[0]) == 0 && strcmp(g->courseCode, k[1]) == 0;
 }
 
 int hasGradeRecordForCourse(const char *studentID, const char *courseCode)
 {
-    GradeRecord *record = gradeHead;
-    while (record != NULL)
-    {
-        if (strcmp(record->studentID, studentID) == 0 &&
-            strcmp(record->courseCode, courseCode) == 0)
-            return 1;
-        record = record->nxt;
-    }
-    return 0;
+    const char *key[2] = { studentID, courseCode };
+    return list_find(gradeHead, match_grade_student_course, key, offsetof(GradeRecord, nxt)) != NULL;
 }
 
 int hasPassingGrade(const char *studentID, const char *courseCode)
@@ -123,26 +122,24 @@ int hasPassingGrade(const char *studentID, const char *courseCode)
     return bestGradePoint >= 2.00f;
 }
 
+static int match_grade_student(const void *node, const void *key)
+{
+    return strcmp(((const GradeRecord *)node)->studentID, (const char *)key) == 0;
+}
+
 int hasGradesForStudent(const char *studentID)
 {
-    GradeRecord *record = gradeHead;
-    while (record != NULL)
-    {
-        if (strcmp(record->studentID, studentID) == 0) return 1;
-        record = record->nxt;
-    }
-    return 0;
+    return list_find(gradeHead, match_grade_student, studentID, offsetof(GradeRecord, nxt)) != NULL;
+}
+
+static int match_grade_course(const void *node, const void *key)
+{
+    return strcmp(((const GradeRecord *)node)->courseCode, (const char *)key) == 0;
 }
 
 int hasGradesForCourse(const char *courseCode)
 {
-    GradeRecord *record = gradeHead;
-    while (record != NULL)
-    {
-        if (strcmp(record->courseCode, courseCode) == 0) return 1;
-        record = record->nxt;
-    }
-    return 0;
+    return list_find(gradeHead, match_grade_course, courseCode, offsetof(GradeRecord, nxt)) != NULL;
 }
 
 void loadGrades(void)
@@ -160,7 +157,7 @@ void loadGrades(void)
         if (sscanf(line, "%20[^|]|%20[^|]|%d|%d|%3[^\r\n]",
                    studentID, courseCode, &semester, &attempt, letterGrade) != 5)
         {
-            printf("\n[ERROR] Invalid grade record at data/grades.txt:%d.\n", lineNumber);
+            ui_error("Invalid grade record at data/grades.txt:%d.", lineNumber);
             continue;
         }
         if (findStudentByID(studentID) == NULL || findCourse(courseCode) == NULL ||
@@ -168,7 +165,7 @@ void loadGrades(void)
             !normalizeLetterGrade(letterGrade, normalized) ||
             findAttempt(studentID, courseCode, attempt) != NULL)
         {
-            printf("\n[ERROR] Ignoring invalid grade record at data/grades.txt:%d.\n", lineNumber);
+            ui_error("Ignoring invalid grade record at data/grades.txt:%d.", lineNumber);
             continue;
         }
         record = malloc(sizeof(GradeRecord));
@@ -339,21 +336,29 @@ static void listRegisteredCourses(const char *studentID)
 {
     Registration *registration = registrationHead;
     int found = 0;
-    printf("\n--- Currently Registered Courses ---\n");
+
+    ui_card_begin("Registered Courses Awaiting Result");
+    ui_card_linef("%s%-10s %-38s %-8s%s",
+                  ui_c(C_BOLD), "Code", "Course", "Semester", ui_c(C_RESET));
+    ui_card_divider();
     while (registration != NULL)
     {
         if (strcmp(registration->studentID, studentID) == 0 &&
             strcmp(registration->status, "REGISTERED") == 0)
         {
             Course *course = findCourse(registration->courseCode);
-            printf("%s | %s | Semester %d\n", registration->courseCode,
-                   course == NULL ? "Unknown course" : course->name,
-                   course == NULL ? 0 : course->semester);
+            ui_card_linef("%-10s %-38.38s %-8d",
+                          registration->courseCode,
+                          course == NULL ? "Unknown course" : course->name,
+                          course == NULL ? 0 : course->semester);
             found = 1;
         }
         registration = registration->nxt;
     }
-    if (!found) printInfo("This student has no registered courses awaiting a result.");
+    if (!found)
+        ui_card_linef("%sThis student has no registered courses awaiting a result.%s",
+                      ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 static void recordStudentGrade(void)
@@ -398,28 +403,35 @@ static void recordStudentGrade(void)
     strcpy(registration->status, gradePointFromLetter(grade) >= 2.00f ? "COMPLETED" : "FAILED");
     saveRegistrations();
     printSuccess("Grade recorded.");
-    printf("Attempt %d | Semester %d | %s: %s (%.2f points)\n",
-           record->attempt, semester, courseCode, grade, gradePointFromLetter(grade));
+    ui_info("Attempt %d | Semester %d | %s: %s (%.2f points)",
+            record->attempt, semester, courseCode, grade, gradePointFromLetter(grade));
 }
 
 static void listGradeAttempts(const char *studentID, const char *courseCode)
 {
     GradeRecord *record = gradeHead;
     int found = 0;
-    printf("\n--- Grade Attempts for %s ---\n", courseCode);
+
+    ui_card_begin("Grade Attempts");
+    ui_card_linef("%s%-8s %-10s %-8s %-8s%s",
+                  ui_c(C_BOLD), "Attempt", "Semester", "Grade", "Points", ui_c(C_RESET));
+    ui_card_divider();
     while (record != NULL)
     {
         if (strcmp(record->studentID, studentID) == 0 &&
             strcmp(record->courseCode, courseCode) == 0)
         {
-            printf("Attempt %d | Semester %d | %s (%.2f points)\n",
-                   record->attempt, record->semester, record->letterGrade,
-                   gradePointFromLetter(record->letterGrade));
+            ui_card_linef("%-8d %-10d %-8s %-8.2f",
+                          record->attempt, record->semester, record->letterGrade,
+                          gradePointFromLetter(record->letterGrade));
             found = 1;
         }
         record = record->nxt;
     }
-    if (!found) printInfo("No grade attempts found for this course.");
+    if (!found)
+        ui_card_linef("%sNo grade attempts found for this course.%s",
+                      ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 static void updateStudentGrade(void)
@@ -460,8 +472,15 @@ static void viewStudentGradeAttempts(void)
 {
     char studentID[21];
     GradeRecord *record;
+    int found = 0;
+
     readToken("Enter Student ID: ", studentID, 20);
     if (findStudentByID(studentID) == NULL) { printError("Student not found."); return; }
+
+    ui_card_begin("Student Grade Attempts");
+    ui_card_linef("%s%-10s %-28s %-6s %-6s %-6s %-7s%s",
+                  ui_c(C_BOLD), "Code", "Course", "Sem", "Try", "Grade", "Result", ui_c(C_RESET));
+    ui_card_divider();
     record = gradeHead;
     while (record != NULL)
     {
@@ -470,30 +489,39 @@ static void viewStudentGradeAttempts(void)
             Course *course = findCourse(record->courseCode);
             if (course == NULL)
             {
-                printError("A grade record references a missing course.");
-                return;
+                ui_card_linef("%sA grade record references a missing course.%s",
+                              ui_c(C_RED), ui_c(C_RESET));
+                record = record->nxt;
+                continue;
             }
-            printf("%s | Semester %d | Attempt %d | %s | %s (%.2f)\n",
-                   record->courseCode, record->semester, record->attempt,
-                   course->name, record->letterGrade,
-                   gradePointFromLetter(record->letterGrade));
+            ui_card_linef("%-10s %-28.28s %-6d %-6d %-6s %s",
+                          record->courseCode, course->name, record->semester,
+                          record->attempt, record->letterGrade,
+                          ui_status_badge(gradePointFromLetter(record->letterGrade) >= 2.00f
+                                              ? "PASS"
+                                              : "FAIL"));
+            found = 1;
         }
         record = record->nxt;
     }
-    if (!hasGradesForStudent(studentID)) printInfo("No grade records found.");
+    if (!found)
+        ui_card_linef("%sNo grade records found.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void manageStudentGrades(void)
 {
+    static const MenuItem grade_items[] = {
+        {1, "Record Grade for Registered Course", NULL},
+        {2, "Update Grade Attempt", NULL},
+        {3, "View Student Grade Attempts", NULL},
+        {0, "Back", NULL},
+    };
     int choice;
+
     while (1)
     {
-        printf("\n--- Student Grades ---\n");
-        printf("1. Record Grade for Registered Course\n");
-        printf("2. Update Grade Attempt\n");
-        printf("3. View Student Grade Attempts\n");
-        printf("0. Back\n");
-        choice = readInt("Choice: ");
+        choice = ui_menu_single("Student Grades", grade_items, 4);
         if (choice == 1) recordStudentGrade();
         else if (choice == 2) updateStudentGrade();
         else if (choice == 3) viewStudentGradeAttempts();
@@ -509,42 +537,79 @@ void viewStudentGPA(const char *studentID)
     int totalCourseCount = 0;
     float gpa, credits, totalCredits = 0.0f;
     float cumulativeGPA;
+    char buf[128];
 
     if (findStudentByID(studentID) == NULL) { printError("Student not found."); return; }
-    printf("\n--- Semester Results ---\n");
-    printf("%-12s %-10s %-10s %-8s\n", "Semester", "Courses", "Credits", "SGPA");
+
+    ui_card_begin("Academic Summary");
+    ui_card_linef("%sGrade Reference%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_linef("%sA+%s 4.00  %sA%s 3.75  %sA-%s 3.50  %sB+%s 3.25  %sB%s 3.00",
+                  ui_c(C_GREEN), ui_c(C_RESET), ui_c(C_GREEN), ui_c(C_RESET),
+                  ui_c(C_GREEN), ui_c(C_RESET), ui_c(C_GREEN), ui_c(C_RESET),
+                  ui_c(C_GREEN), ui_c(C_RESET));
+    ui_card_linef("%sB-%s 2.75  %sC+%s 2.50  %sC%s 2.25  %sD%s 2.00  %sF%s 0.00",
+                  ui_c(C_YELLOW), ui_c(C_RESET), ui_c(C_YELLOW), ui_c(C_RESET),
+                  ui_c(C_YELLOW), ui_c(C_RESET), ui_c(C_YELLOW), ui_c(C_RESET),
+                  ui_c(C_RED), ui_c(C_RESET));
+    ui_card_divider();
+    ui_card_linef("%s%-10s %-8s %-8s %-8s%s",
+                  ui_c(C_BOLD), "Semester", "Courses", "Credits", "SGPA", ui_c(C_RESET));
+    ui_card_divider();
     for (semester = 1; semester <= 12; semester++)
     {
         int courseCount;
         if (calculateSemesterGPA(studentID, semester, &gpa, &credits, &courseCount))
         {
-            printf("%-12d %-10d %-10.1f %-8.2f\n", semester, courseCount, credits, gpa);
+            ui_card_linef("%-10d %-8d %-8.1f %-8.2f",
+                          semester, courseCount, credits, gpa);
             hasResults = 1;
         }
     }
     if (!hasResults)
     {
-        printInfo("No grade results have been recorded.");
+        ui_card_linef("%sNo grade results have been recorded.%s",
+                      ui_c(C_GRAY), ui_c(C_RESET));
+        ui_card_end();
         return;
     }
     calculateCumulativeGPA(studentID, &cumulativeGPA, &totalCredits, &totalCourseCount);
-    printf("\nOverall CGPA: %.2f (%d courses, %.1f credits)\n",
-           cumulativeGPA, totalCourseCount, totalCredits);
+    ui_card_divider();
+    snprintf(buf, sizeof(buf), "%.2f", cumulativeGPA);
+    ui_card_kv("Overall CGPA", buf);
+    snprintf(buf, sizeof(buf), "%d courses / %.1f credits", totalCourseCount, totalCredits);
+    ui_card_kv("Completed Work", buf);
+    ui_card_end();
 
-    printf("\n--- Recorded Attempts ---\n");
+    ui_card_begin("Recorded Attempts");
+    ui_card_linef("%s%-10s %-8s %-6s %-6s %-8s %-8s%s",
+                  ui_c(C_BOLD), "Code", "Semester", "Try", "Grade", "Points", "Credits", ui_c(C_RESET));
+    ui_card_divider();
     {
         GradeRecord *record = gradeHead;
+        int found = 0;
         while (record != NULL)
         {
             if (strcmp(record->studentID, studentID) == 0)
             {
                 Course *course = findCourse(record->courseCode);
-                printf("%-10s %-10d %-8d %-6s %-8.2f %-8.1f\n",
-                       record->courseCode, record->semester, record->attempt,
-                       record->letterGrade, gradePointFromLetter(record->letterGrade),
-                       course->credits);
+                if (course == NULL)
+                {
+                    ui_card_linef("%sA grade record references a missing course.%s",
+                                  ui_c(C_RED), ui_c(C_RESET));
+                    record = record->nxt;
+                    continue;
+                }
+                ui_card_linef("%-10s %-8d %-6d %-6s %-8.2f %-8.1f",
+                              record->courseCode, record->semester, record->attempt,
+                              record->letterGrade,
+                              gradePointFromLetter(record->letterGrade),
+                              course->credits);
+                found = 1;
             }
             record = record->nxt;
         }
+        if (!found)
+            ui_card_linef("%sNo grade records found.%s", ui_c(C_GRAY), ui_c(C_RESET));
     }
+    ui_card_end();
 }

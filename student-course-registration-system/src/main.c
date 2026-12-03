@@ -10,6 +10,7 @@
 #include "../include/grades.h"
 #include "../include/payment.h"
 #include "../include/list.h"
+#include "../include/ui.h"
 #include "../include/utils.h"
 #include "../include/types.h"
 
@@ -79,6 +80,7 @@ static int match_advisor_id(const void *node, const void *key)
 
 int main()
 {
+    ui_init();
     ensureDataDir();
     ensureReportsDir();
     loadAdmins();
@@ -99,16 +101,31 @@ int main()
 
     while (1)
     {
-        printf("\n================================\n");
-        printf(" DIU COURSE REGISTRATION SYSTEM\n");
-        printf("================================\n\n");
+        int adminCount = list_count(adminHead, offsetof(Admin, nxt));
+        int advCount = list_count(advisorHead, offsetof(Advisor, nxt));
+        int stuCount = list_count(studentHead, offsetof(Student, nxt));
+        int crsCount = list_count(courseHead, offsetof(Course, nxt));
+        int batCount = list_count(batchHead, offsetof(Batch, nxt));
 
-        printf("1. Admin Login\n");
-        printf("2. Advisor Login\n");
-        printf("3. Student Login\n");
-        printf("0. Exit\n\n");
+        ui_clear();
+        ui_banner("DIU COURSE REGISTRATION SYSTEM",
+                  "CSE Department Portal - Console TUI",
+                  "CSE124 Data Lab", "[READY]");
 
-        choice = readInt("Enter your choice: ");
+        ui_card_begin("System Data Loaded");
+        ui_card_linef("%s+%s Admins: %-3d  Advisors: %-3d  Students: %-4d  Courses: %-3d  Batches: %-3d",
+                      ui_c(C_BOLD C_GREEN), ui_c(C_RESET),
+                      adminCount, advCount, stuCount, crsCount, batCount);
+        ui_card_end();
+
+        static const MenuItem main_items[] = {
+            {1, "Admin Login", NULL},
+            {2, "Advisor Login", NULL},
+            {3, "Student Login", NULL},
+            {0, "Exit System", NULL},
+        };
+
+        choice = ui_menu_compact_pair("MAIN MENU", main_items, 4);
 
         switch (choice)
         {
@@ -122,6 +139,9 @@ int main()
             login(STUDENT);
             break;
         case 0:
+            ui_clear();
+            ui_banner("DIU COURSE REGISTRATION SYSTEM", "Session Closed", "CSE124 Data Lab", "[EXIT]");
+            ui_success("Thank you for using DIU Course Registration System!");
             freeAdmins();
             freeStudents();
             freeAdvisors();
@@ -136,11 +156,11 @@ int main()
             freeRegistrationRequests();
             freeSectionRequests();
             freeGrades();
-            printf("\nThank you for using DIU Course Registration System!\n");
             return 0;
 
         default:
-            printf("Invalid choice!\n");
+            ui_error("Invalid choice!");
+            ui_pause();
         }
     }
 
@@ -154,10 +174,7 @@ void loadAdmins()
     FILE *fp = fopen("data/admins.txt", "r");
 
     if (fp == NULL)
-    {
-        printf("\n[INFO] No existing admin records found.\n");
         return;
-    }
 
     while (1)
     {
@@ -165,7 +182,6 @@ void loadAdmins()
 
         if (newAdmin == NULL)
         {
-            printf("\n[ERROR] Memory allocation failed!\n");
             fclose(fp);
             return;
         }
@@ -186,7 +202,6 @@ void loadAdmins()
     }
 
     fclose(fp);
-    printf("\n[SUCCESS] Admin records loaded successfully!\n");
 }
 
 void loadStudents()
@@ -194,10 +209,7 @@ void loadStudents()
     FILE *fp = fopen("data/students.txt", "r");
 
     if (fp == NULL)
-    {
-        printf("\n[INFO] No existing student records found.\n");
         return;
-    }
 
     Student *newStudent;
     while (1)
@@ -205,7 +217,6 @@ void loadStudents()
         newStudent = malloc(sizeof(Student));
         if (newStudent == NULL)
         {
-            printf("\n[ERROR] Memory allocation failed!\n");
             fclose(fp);
             return;
         }
@@ -235,7 +246,6 @@ void loadStudents()
         list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
     }
     fclose(fp);
-    printf("\n[SUCCESS] Student records loaded successfully!\n");
 }
 
 void loadAdvisors()
@@ -243,10 +253,7 @@ void loadAdvisors()
     FILE *fp = fopen("data/advisors.txt", "r");
 
     if (fp == NULL)
-    {
-        printf("\n[INFO] No existing advisor records found.\n");
         return;
-    }
 
     while (1)
     {
@@ -254,7 +261,6 @@ void loadAdvisors()
 
         if (newAdvisor == NULL)
         {
-            printf("\n[ERROR] Memory allocation failed!\n");
             fclose(fp);
             return;
         }
@@ -275,7 +281,6 @@ void loadAdvisors()
         list_append((void **)&advisorHead, newAdvisor, offsetof(Advisor, nxt));
     }
     fclose(fp);
-    printf("\n[SUCCESS] Advisor records loaded successfully!\n");
 }
 
 
@@ -284,27 +289,37 @@ void login(int role)
 {
     char inputID[101];
     char inputPassword[101];
-    char roleName[101];
-
+    const char *roleName;
+    const char *roleTag;
     if (role == ADMIN)
     {
-        strcpy(roleName, "Admin");
+        roleName = "ADMIN LOGIN";
+        roleTag = "Role: ADMIN";
     }
     else if (role == ADVISOR)
     {
-        strcpy(roleName, "Advisor");
+        roleName = "ADVISOR LOGIN";
+        roleTag = "Role: ADVISOR";
     }
     else if (role == STUDENT)
     {
-        strcpy(roleName, "Student");
+        roleName = "STUDENT LOGIN";
+        roleTag = "Role: STUDENT";
     }
     else
     {
-        printf("Invalid role!\n");
+        ui_error("Invalid role!");
+        ui_pause();
         return;
     }
 
-    printf("\n--- %s Login ---\n", roleName);
+    ui_clear();
+    ui_banner(roleName, "Enter your DIU credentials to access your portal", "Main > Login", roleTag);
+
+    ui_card_begin("Authentication");
+    ui_card_linef("%sEnter your ID and password below.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
+
     readToken("Enter ID: ", inputID, 100);
     readToken("Enter Password: ", inputPassword, 100);
 
@@ -324,12 +339,13 @@ void login(int role)
         }
         if (found)
         {
-            printf("\n[SUCCESS] Welcome, %s! Login successful.\n", temp->name);
+            ui_success("Welcome, %s! Login successful.", temp->name);
             adminPanel();
         }
         else
         {
-            printf("\n[ERROR] Invalid ID or Password for Admin login.\n");
+            ui_error("Invalid ID or Password for Admin login.");
+            ui_pause();
         }
     }
     else if (role == ADVISOR)
@@ -348,12 +364,13 @@ void login(int role)
         }
         if (found)
         {
-            printf("\n[SUCCESS] Welcome, %s! Login successful.\n", temp->name);
+            ui_success("Welcome, %s! Login successful.", temp->name);
             advisorPanel(inputID);
         }
         else
         {
-            printf("\n[ERROR] Invalid ID or Password for Advisor login.\n");
+            ui_error("Invalid ID or Password for Advisor login.");
+            ui_pause();
         }
     }
     else if (role == STUDENT)
@@ -372,12 +389,13 @@ void login(int role)
         }
         if (found)
         {
-            printf("\n[SUCCESS] Welcome, %s! Login successful.\n", temp->name);
+            ui_success("Welcome, %s! Login successful.", temp->name);
             studentPanel(inputID);
         }
         else
         {
-            printf("\n[ERROR] Invalid ID or Password for Student login.\n");
+            ui_error("Invalid ID or Password for Student login.");
+            ui_pause();
         }
     }
 }
@@ -390,33 +408,58 @@ void adminPanel()
 
     while (1)
     {
-        printf("\n========== ADMIN PANEL ==========\n");
-        printf("\n---------- STUDENT MANAGEMENT ----------\n");
-        printf("1. Add Student\n2. View All Students\n3. Search Student\n4. Update Student\n5. Delete Student\n");
-        printf("\n---------- ADVISOR MANAGEMENT ----------\n");
-        printf("6. Add Advisor\n7. View All Advisors\n8. Search Advisor\n9. Update Advisor\n10. Delete Advisor\n");
-        printf("11. Assign Student to Advisor\n12. View Advisor's Assigned Students\n13. View Advisor Workload\n14. View Unassigned Students\n");
-        printf("\n---------- BATCH MANAGEMENT ----------\n15. Manage Batches\n");
-        printf("\n---------- SECTION MANAGEMENT ----------\n16. Manage Sections\n");
-        printf("\n---------- COURSE MANAGEMENT ----------\n17. Manage Courses\n");
-        printf("\n---------- STUDENT RESULTS ----------\n18. Manage Student Grades\n");
-        printf("\n---------- FEES / PAYMENTS ----------\n19. Manage Student Fees/Payments\n");
-        printf("\n---------- REPORTS ----------\n20. View Reports\n");
-        printf("\n0. Logout\n");
-        choice = readInt("\nEnter your choice: ");
+        int stuCount = list_count(studentHead, offsetof(Student, nxt));
+        int advCount = list_count(advisorHead, offsetof(Advisor, nxt));
+        char stats[64];
+        snprintf(stats, sizeof(stats), "%d Students | %d Advisors", stuCount, advCount);
+
+        ui_clear();
+        ui_banner("ADMIN PORTAL", "System Administrator - CSE Department", "ADMIN: Active", stats);
+
+        static const MenuItem admin_left[] = {
+            {1, "Add Student", NULL},
+            {2, "View All Students", NULL},
+            {3, "Search Student", NULL},
+            {4, "Update Student", NULL},
+            {5, "Delete Student", NULL},
+            {6, "Add Advisor", NULL},
+            {7, "View All Advisors", NULL},
+            {8, "Search Advisor", NULL},
+            {9, "Update Advisor", NULL},
+            {10, "Delete Advisor", NULL},
+        };
+        static const MenuItem admin_right[] = {
+            {11, "Assign Student to Advisor", NULL},
+            {12, "Advisor's Assigned Students", NULL},
+            {13, "View Advisor Workload", NULL},
+            {14, "View Unassigned Students", NULL},
+            {15, "Manage Batches", NULL},
+            {16, "Manage Sections", NULL},
+            {17, "Manage Courses & Prereqs", NULL},
+            {18, "Manage Student Grades", NULL},
+            {19, "Manage Fees / Payments", NULL},
+            {20, "View & Export Reports", NULL},
+            {0, "Logout", NULL},
+        };
+
+        choice = ui_menu_grid("Students & Advisors", admin_left, 10, 5,
+                              "Academics, Grades & Reports", admin_right, 11, 10);
 
         switch (choice)
         {
         case 1:
             addStudent();
+            ui_pause();
             break;
 
         case 2:
             viewAllStudents();
+            ui_pause();
             break;
 
         case 3:
             searchStudent();
+            ui_pause();
             break;
 
         case 4:
@@ -425,18 +468,22 @@ void adminPanel()
 
         case 5:
             deleteStudent();
+            ui_pause();
             break;
 
         case 6:
             addAdvisor();
+            ui_pause();
             break;
 
         case 7:
             viewAllAdvisors();
+            ui_pause();
             break;
 
         case 8:
             searchAdvisor();
+            ui_pause();
             break;
 
         case 9:
@@ -445,22 +492,27 @@ void adminPanel()
 
         case 10:
             deleteAdvisor();
+            ui_pause();
             break;
 
         case 11:
             assignStudentToAdvisor();
+            ui_pause();
             break;
 
         case 12:
             viewAdvisorStudents();
+            ui_pause();
             break;
 
         case 13:
             viewAdvisorWorkload();
+            ui_pause();
             break;
 
         case 14:
             viewUnassignedStudents();
+            ui_pause();
             break;
 
         case 15:
@@ -488,11 +540,12 @@ void adminPanel()
             break;
 
         case 0:
-            printf("\nLogging out from Admin Panel...\n");
+            ui_success("Logging out from Admin Panel...");
             return;
 
         default:
-            printError("Invalid choice! Please try again.");
+            ui_error("Invalid choice! Please try again.");
+            ui_pause();
         }
     }
 }
@@ -501,7 +554,9 @@ void addStudent()
 {
     char newStudentID[21];
     Student *newStudent;
-    printf("\n--- Add New Student ---\n\n");
+    ui_card_begin("Add New Student");
+    ui_card_linef("%sEnter student details below.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
     readToken("Enter Student ID: ", newStudentID, 20);
     if (studentExists(newStudentID)) { printError("This Student ID already exists."); return; }
     newStudent = malloc(sizeof(Student));
@@ -527,99 +582,93 @@ void addStudent()
     newStudent->feeCleared = 0;
     readToken("Enter Password: ", newStudent->password, 100);
     list_append((void **)&studentHead, newStudent, offsetof(Student, nxt));
-    printSuccess("Student added successfully!");
     saveStudents();
+    printSuccess("Student added successfully!");
 }
 
 void updateStudent()
 {
-    printf("\n--- Update Student Information ---\n");
-
     if (studentHead == NULL)
     {
-        printf("\nNo students available to update!\n");
+        printInfo("No students available to update.");
+        ui_pause();
         return;
     }
 
     char searchID[21];
+    ui_card_begin("Update Student");
+    ui_card_linef("%sLookup student by ID to edit profile fields.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
     readToken("Enter Student ID: ", searchID, 20);
 
-    Student *temp = studentHead;
-    while (temp != NULL)
-    {
-        if (!strcmp(temp->studentID, searchID))
-        {
-            break;
-        }
-        temp = temp->nxt;
-    }
-
+    Student *temp = findStudentByID(searchID);
     if (temp == NULL)
     {
-        printf("\n[ERROR] No student found with ID: %s\n", searchID);
+        ui_error("No student found with ID: %s", searchID);
+        ui_pause();
         return;
     }
 
-    printf("\n[SUCCESS] Student found!\n");
-
-    printf("\n--- Current Student Information ---\n");
-    displayStudentDetails(temp);
-
     int choice;
-
     while (1)
     {
-        printf("\n========== Update Menu ==========\n");
-        printf("1. Update Name\n");
-        printf("2. Update Batch\n");
-        printf("3. Update Section\n");
-        printf("4. Update Email\n");
-        printf("5. Update Phone\n");
-        printf("6. Update Current Semester\n");
-        // printf("7. Update Advisor ID\n");
-        printf("0. Finish Updating\n");
+        ui_clear();
+        ui_banner("UPDATE STUDENT", temp->name, temp->studentID, "Admin > Students");
+        displayStudentDetails(temp);
 
-        choice = readInt("\nEnter your choice: ");
+        static const MenuItem update_stu_items[] = {
+            {1, "Update Name", NULL},
+            {2, "Update Batch", NULL},
+            {3, "Update Section", NULL},
+            {4, "Update Email", NULL},
+            {5, "Update Phone", NULL},
+            {6, "Update Current Semester", NULL},
+            {0, "Save & Finish", NULL},
+        };
+
+        choice = ui_menu_single("Update Fields", update_stu_items, 7);
 
         switch (choice)
         {
         case 1:
             readLine("Enter New Name: ", temp->name, sizeof(temp->name));
-            printf("\n[SUCCESS] Name updated successfully!\n");
+            printSuccess("Name updated successfully!");
             break;
 
         case 2:
         {
             int batch = readInt("Enter New Batch: ");
-            if (findBatch(batch) == NULL) { printError("Batch not found."); break; }
+            if (findBatch(batch) == NULL) { printError("Batch not found."); ui_pause(); break; }
             temp->batch = batch;
             temp->section[0] = '\0';
             printSuccess("Batch updated. Section cleared; reassign as needed.");
+            ui_pause();
             break;
         }
         case 3:
         {
             char secName[21];
             readToken("Enter New Section (- to clear): ", secName, 20);
-            if (strcmp(secName, "-") == 0) { temp->section[0] = '\0'; printSuccess("Section cleared."); break; }
+            if (strcmp(secName, "-") == 0) { temp->section[0] = '\0'; printSuccess("Section cleared."); ui_pause(); break; }
             {
                 Section *sec = findSection(temp->batch, secName);
-                if (sec == NULL) { printError("Section not found for batch."); break; }
-                if (countStudentsInSection(temp->batch, secName) >= sec->capacity) { printError("Section is full."); break; }
+                if (sec == NULL) { printError("Section not found for batch."); ui_pause(); break; }
+                if (countStudentsInSection(temp->batch, secName) >= sec->capacity) { printError("Section is full."); ui_pause(); break; }
                 strcpy(temp->section, secName);
             }
             printSuccess("Section updated successfully!");
+            ui_pause();
             break;
         }
 
         case 4:
             readToken("Enter New Email: ", temp->email, 100);
-            printf("\n[SUCCESS] Email updated successfully!\n");
+            printSuccess("Email updated successfully!");
             break;
 
         case 5:
             readToken("Enter New Phone: ", temp->phone, 20);
-            printf("\n[SUCCESS] Phone updated successfully!\n");
+            printSuccess("Phone updated successfully!");
             break;
 
         case 6:
@@ -627,37 +676,33 @@ void updateStudent()
             printSuccess("Current semester updated successfully!");
             break;
 
-            // case 7:
-            //     printf("Enter New Advisor ID: ");
-            //     scanf("%50s", temp->advisorID);
-            //     printf("\n[SUCCESS] Advisor ID updated successfully!\n");
-            //     break;
-
         case 0:
-            printf("\n[INFO] Updating process completed!\n");
-            printf("\n--- Updated Student Information ---\n");
-            displayStudentDetails(temp);
             saveStudents();
+            printSuccess("Student changes saved.");
+            ui_pause();
             return;
 
         default:
-            printf("\n[ERROR] Invalid choice! Please try again.\n");
+            printError("Invalid choice! Please try again.");
+            ui_pause();
         }
     }
 }
 
 void deleteStudent()
 {
-    printf("\n--- Delete Student ---\n");
-
     if (studentHead == NULL)
     {
-        printf("\nNo students available to delete!\n");
+        printInfo("No students available to delete.");
         return;
     }
 
     char searchID[21];
-    readToken("\nEnter Student ID: ", searchID, 20);
+    ui_card_begin("Delete Student");
+    ui_card_linef("%sThis will remove the student and associated registrations/grades.%s",
+                  ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
+    readToken("Enter Student ID: ", searchID, 20);
 
     Student *temp = studentHead;
     Student *prev = NULL;
@@ -665,23 +710,20 @@ void deleteStudent()
     while (temp != NULL)
     {
         if (!strcmp(temp->studentID, searchID))
-        {
             break;
-        }
         prev = temp;
         temp = temp->nxt;
     }
 
     if (temp == NULL)
     {
-        printf("\n[ERROR] No student found with ID: %s\n", searchID);
+        ui_error("No student found with ID: %s", searchID);
         return;
     }
 
-    printf("\n--- Student Information ---\n");
     displayStudentDetails(temp);
 
-    if (confirmYesNo("\nAre you sure you want to delete this student? (Y/N): "))
+    if (confirmYesNo("Are you sure you want to delete this student? (Y/N): "))
     {
         Registration *r = registrationHead, *rp = NULL, *rn;
         while (r != NULL)
@@ -775,7 +817,7 @@ void deleteStudent()
     }
     else
     {
-        printf("\n[INFO] Student deletion cancelled.\n");
+        printInfo("Student deletion cancelled.");
     }
 }
 
@@ -785,7 +827,7 @@ void saveStudents()
 
     if (fp == NULL)
     {
-        printf("\n[ERROR] Unable to open student file!\n");
+        printError("Unable to open student file!");
         return;
     }
 
@@ -809,22 +851,21 @@ void saveStudents()
     }
 
     fclose(fp);
-    printf("\n[SUCCESS] Student records saved successfully!\n");
 }
 
 
 void addAdvisor()
 {
-    printf("\n--- Add New Advisor ---\n\n");
-
     char newAdvisorID[51];
+    ui_card_begin("Add New Advisor");
+    ui_card_linef("%sEnter advisor details below.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 
-    printf("Enter Advisor ID: ");
     readToken("Enter Advisor ID: ", newAdvisorID, 50);
 
     if (findAdvisorByID(newAdvisorID))
     {
-        printf("\n[ERROR] This Advisor ID already exists!\n");
+        printError("This Advisor ID already exists!");
         return;
     }
 
@@ -832,165 +873,147 @@ void addAdvisor()
 
     if (newAdvisor == NULL)
     {
-        printf("\n[ERROR] Memory allocation failed!\n");
+        printError("Memory allocation failed!");
         return;
     }
 
     strcpy(newAdvisor->advisorID, newAdvisorID);
 
-    printf("Enter Advisor Name: ");
     readLine("Enter Advisor Name: ", newAdvisor->name, sizeof(newAdvisor->name));
-    printf("Enter Email: ");
     readToken("Enter Email: ", newAdvisor->email, 100);
-    printf("Enter Phone: ");
     readToken("Enter Phone: ", newAdvisor->phone, 20);
-    printf("Enter Password: ");
     readToken("Enter Password: ", newAdvisor->password, 100);
 
     list_append((void **)&advisorHead, newAdvisor, offsetof(Advisor, nxt));
 
-    printf("\n[SUCCESS] Advisor added successfully!\n");
     saveAdvisors();
+    printSuccess("Advisor added successfully!");
 }
 
 void viewAllAdvisors()
 {
-    printf("\n--- View All Advisors ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\nNo advisors found in the system.\n");
+        printInfo("No advisors found in the system.");
         return;
     }
 
     int count = 0;
     Advisor *temp = advisorHead;
-
+    ui_card_begin("All Advisors");
+    ui_card_linef("%s%-10s %-24s %-25s %-12s%s",
+                  ui_c(C_BOLD), "ID", "Name", "Email", "Phone", ui_c(C_RESET));
+    ui_card_divider();
     while (temp != NULL)
     {
-        printf("\n--- Advisor %d ---\n", count + 1);
-        displayAdvisorDetails(temp);
+        ui_card_linef("%-10s %-24.24s %-25.25s %-12s",
+                      temp->advisorID, temp->name, temp->email, temp->phone);
         temp = temp->nxt;
         count++;
     }
-    printf("\nTotal advisors in the system: %d\n", count);
+    ui_card_divider();
+    ui_card_linef("Total advisors in the system: %d", count);
+    ui_card_end();
 }
 
 void searchAdvisor()
 {
-    printf("\n--- Search Advisor ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\nNo advisors available to search!\n");
+        printInfo("No advisors available to search.");
         return;
     }
 
     char searchID[51];
     readToken("Enter Advisor ID: ", searchID, 50);
 
-    Advisor *temp = advisorHead;
-    while (temp != NULL)
+    Advisor *temp = findAdvisorByID(searchID);
+    if (temp != NULL)
     {
-        if (!strcmp(temp->advisorID, searchID))
-        {
-            printf("\n[SUCCESS] Advisor found!\n");
-            printf("\n========== Advisor Details ==========\n");
-            displayAdvisorDetails(temp);
-            return;
-        }
-        temp = temp->nxt;
+        printSuccess("Advisor found!");
+        displayAdvisorDetails(temp);
+        return;
     }
-    printf("\n[ERROR] No advisor found with ID: %s\n", searchID);
+    ui_error("No advisor found with ID: %s", searchID);
 }
 
 void updateAdvisor()
 {
-    printf("\n--- Update Advisor ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\nNo advisors available to update!\n");
+        printInfo("No advisors available to update.");
+        ui_pause();
         return;
     }
 
     char searchID[51];
     readToken("Enter Advisor ID: ", searchID, 50);
 
-    Advisor *temp = advisorHead;
-    while (temp != NULL)
-    {
-        if (!strcmp(temp->advisorID, searchID))
-        {
-            break;
-        }
-        temp = temp->nxt;
-    }
-
+    Advisor *temp = findAdvisorByID(searchID);
     if (temp == NULL)
     {
-        printf("\n[ERROR] No advisor found with ID: %s\n", searchID);
+        ui_error("No advisor found with ID: %s", searchID);
+        ui_pause();
         return;
     }
-
-    printf("\n[SUCCESS] Advisor found!\n");
-    printf("\n========== Current Advisor Details ==========\n");
-    displayAdvisorDetails(temp);
 
     int choice;
     while (1)
     {
-        printf("\n========== Update Advisor Information ==========\n");
-        printf("1. Update Name\n");
-        printf("2. Update Email\n");
-        printf("3. Update Phone\n");
-        printf("4. Update Password\n");
-        printf("0. Finish Updating\n");
+        ui_clear();
+        ui_banner("UPDATE ADVISOR", temp->name, temp->advisorID, "Admin > Advisors");
+        displayAdvisorDetails(temp);
 
-        choice = readInt("\nEnter your choice: ");
+        static const MenuItem update_adv_items[] = {
+            {1, "Update Name", NULL},
+            {2, "Update Email", NULL},
+            {3, "Update Phone", NULL},
+            {4, "Update Password", NULL},
+            {0, "Save & Finish", NULL},
+        };
+
+        choice = ui_menu_single("Update Advisor Fields", update_adv_items, 5);
 
         switch (choice)
         {
         case 1:
             readLine("Enter New Name: ", temp->name, sizeof(temp->name));
-            printf("\n[SUCCESS] Name updated successfully!\n");
+            printSuccess("Name updated successfully!");
             break;
 
         case 2:
             readToken("Enter New Email: ", temp->email, 100);
-            printf("\n[SUCCESS] Email updated successfully!\n");
+            printSuccess("Email updated successfully!");
             break;
 
         case 3:
             readToken("Enter New Phone: ", temp->phone, 20);
-            printf("\n[SUCCESS] Phone updated successfully!\n");
+            printSuccess("Phone updated successfully!");
             break;
 
         case 4:
             readToken("Enter New Password: ", temp->password, 100);
-            printf("\n[SUCCESS] Password updated successfully!\n");
+            printSuccess("Password updated successfully!");
             break;
 
         case 0:
-            printf("\n[SUCCESS] Advisor information updating finished!\n");
-            printf("\n========== Updated Advisor Details ==========\n");
-            displayAdvisorDetails(temp);
             saveAdvisors();
+            printSuccess("Advisor changes saved.");
+            ui_pause();
             return;
 
         default:
-            printf("\n[ERROR] Invalid choice! Please try again.\n");
+            printError("Invalid choice! Please try again.");
+            ui_pause();
         }
     }
 }
 
 void deleteAdvisor()
 {
-    printf("\n--- Delete Advisor ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\nNo advisors available to delete!\n");
+        printInfo("No advisors available to delete.");
         return;
     }
 
@@ -1002,20 +1025,17 @@ void deleteAdvisor()
     while (temp != NULL)
     {
         if (!strcmp(temp->advisorID, searchID))
-        {
             break;
-        }
         prev = temp;
         temp = temp->nxt;
     }
 
     if (temp == NULL)
     {
-        printf("\n[ERROR] No advisor found with ID: %s\n", searchID);
+        ui_error("No advisor found with ID: %s", searchID);
         return;
     }
 
-    printf("\n========== Advisor Details ==========\n");
     displayAdvisorDetails(temp);
 
     Student *studentTemp = studentHead;
@@ -1023,15 +1043,14 @@ void deleteAdvisor()
     {
         if (!strcmp(studentTemp->advisorID, searchID))
         {
-            printf("\n[ERROR] Cannot delete this advisor!\n");
-            printf("This advisor currently has assigned students.\n");
-            printf("Please reassign those students before deleting the advisor.\n");
+            printError("Cannot delete this advisor! Assigned students exist.");
+            printInfo("Please reassign those students before deleting the advisor.");
             return;
         }
         studentTemp = studentTemp->nxt;
     }
 
-    if (confirmYesNo("\nAre you sure you want to delete this advisor? (Y/N): "))
+    if (confirmYesNo("Are you sure you want to delete this advisor? (Y/N): "))
     {
         Student *st = studentHead;
         while (st != NULL)
@@ -1042,12 +1061,12 @@ void deleteAdvisor()
         saveStudents();
         if (prev == NULL) advisorHead = temp->nxt; else prev->nxt = temp->nxt;
         free(temp);
-        printSuccess("Advisor deleted successfully!");
         saveAdvisors();
+        printSuccess("Advisor deleted successfully!");
     }
     else
     {
-        printf("\n[INFO] Advisor deletion cancelled.\n");
+        printInfo("Advisor deletion cancelled.");
     }
 }
 
@@ -1057,7 +1076,7 @@ void saveAdvisors()
 
     if (fp == NULL)
     {
-        printf("\n[ERROR] Unable to open advisor file!\n");
+        printError("Unable to open advisor file!");
         return;
     }
 
@@ -1075,80 +1094,55 @@ void saveAdvisors()
     }
 
     fclose(fp);
-
-    printf("\n[SUCCESS] Advisor records saved successfully!\n");
 }
 
 
 void assignStudentToAdvisor()
 {
-    printf("\n--- Assign Student to Advisor ---\n");
-
     if (studentHead == NULL)
     {
-        printf("\n[ERROR] No students available!\n");
+        printError("No students available!");
         return;
     }
     if (advisorHead == NULL)
     {
-        printf("\n[ERROR] No advisors available!\n");
+        printError("No advisors available!");
         return;
     }
 
     char searchStudentID[21];
     char searchAdvisorID[51];
-    printf("\nEnter Student ID: ");
-    readToken("Enter Student ID: ", searchStudentID, 20);
+    ui_card_begin("Assign Student to Advisor");
+    ui_card_linef("%sSelect student and advisor by ID.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 
-    Student *studentTemp = studentHead;
-    while (studentTemp != NULL)
-    {
-        if (!strcmp(studentTemp->studentID, searchStudentID))
-        {
-            break;
-        }
-        studentTemp = studentTemp->nxt;
-    }
+    readToken("Enter Student ID: ", searchStudentID, 20);
+    Student *studentTemp = findStudentByID(searchStudentID);
     if (studentTemp == NULL)
     {
-        printf("\n[ERROR] Student not found!\n");
+        printError("Student not found!");
         return;
     }
-    printf("\n[SUCCESS] Student found!\n");
     displayStudentDetails(studentTemp);
 
-    printf("\nEnter Advisor ID: ");
     readToken("Enter Advisor ID: ", searchAdvisorID, 50);
-
-    Advisor *advisorTemp = advisorHead;
-    while (advisorTemp != NULL)
-    {
-        if (!strcmp(advisorTemp->advisorID, searchAdvisorID))
-        {
-            break;
-        }
-        advisorTemp = advisorTemp->nxt;
-    }
+    Advisor *advisorTemp = findAdvisorByID(searchAdvisorID);
     if (advisorTemp == NULL)
     {
-        printf("\n[ERROR] Advisor not found!\n");
+        printError("Advisor not found!");
         return;
     }
-    printf("\n[SUCCESS] Advisor found!\n");
     displayAdvisorDetails(advisorTemp);
 
     if (studentTemp->advisorID[0] != '\0')
     {
-        printf("\n[INFO] This student already has an assigned advisor.\n");
-        printf("Current Advisor ID: %s\n", studentTemp->advisorID);
-
+        ui_info("Current Advisor ID: %s", studentTemp->advisorID);
         if (studentTemp->advisorFixed && studentTemp->currentSemester > 1)
         {
-            printf("\n[INFO] Advisor was fixed at 1st semester and cannot be changed now.\n");
-            printInfo("Advisor reassignment blocked.");
+            printInfo("Advisor was fixed at 1st semester and cannot be changed now.");
             return;
         }
-        if (!confirmYesNo("\nDo you want to change the assigned advisor? (Y/N): "))
+        if (!confirmYesNo("Do you want to change the assigned advisor? (Y/N): "))
         {
             printInfo("Advisor reassignment cancelled.");
             return;
@@ -1159,72 +1153,63 @@ void assignStudentToAdvisor()
     if (studentTemp->currentSemester == 1 || studentTemp->advisorFixed)
         studentTemp->advisorFixed = 1;
 
-    printf("\n[SUCCESS] Advisor assigned successfully!\n");
-    printf("Student ID: %s\n", studentTemp->studentID);
-    printf("Assigned Advisor ID: %s\n", studentTemp->advisorID);
     saveStudents();
+    ui_success("Advisor %s assigned to student %s.", studentTemp->advisorID, studentTemp->studentID);
 }
 
 void viewAdvisorStudents()
 {
-    printf("\n--- View Advisor's Assigned Students ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\n[ERROR] No advisors available!\n");
+        printError("No advisors available!");
         return;
     }
 
     char searchID[51];
-    printf("\nEnter Advisor ID: ");
     readToken("Enter Advisor ID: ", searchID, 50);
 
-    Advisor *advisorTemp = advisorHead;
-    while (advisorTemp != NULL)
-    {
-        if (!strcmp(advisorTemp->advisorID, searchID))
-        {
-            break;
-        }
-        advisorTemp = advisorTemp->nxt;
-    }
+    Advisor *advisorTemp = findAdvisorByID(searchID);
     if (advisorTemp == NULL)
     {
-        printf("\n[ERROR] Advisor not found!\n");
+        printError("Advisor not found!");
         return;
     }
-    printf("\n========== Advisor Details ==========\n");
     displayAdvisorDetails(advisorTemp);
 
     Student *studentTemp = studentHead;
     int count = 0;
 
-    printf("\n========== Assigned Students ==========\n");
+    ui_card_begin("Assigned Students");
+    ui_card_linef("%s%-12s %-24s %-6s %-8s %-4s %-10s%s",
+                  ui_c(C_BOLD), "Student ID", "Name", "Batch", "Section", "Sem", "Fee", ui_c(C_RESET));
+    ui_card_divider();
 
     while (studentTemp != NULL)
     {
         if (!strcmp(studentTemp->advisorID, searchID))
         {
+            ui_card_linef("%-12s %-24.24s %-6d %-8s %-4d %s",
+                          studentTemp->studentID, studentTemp->name,
+                          studentTemp->batch,
+                          studentTemp->section[0] == '\0' ? "-" : studentTemp->section,
+                          studentTemp->currentSemester,
+                          ui_status_badge(studentTemp->feeCleared ? "CLEARED" : "NOT CLEARED"));
             count++;
-            printf("\n--- Student %d ---\n", count);
-            displayStudentDetails(studentTemp);
         }
         studentTemp = studentTemp->nxt;
     }
     if (count == 0)
-    {
-        printf("\nNo students are currently assigned to this advisor.\n");
-    }
-    printf("\nTotal assigned students: %d\n", count);
+        ui_card_linef("%sNo students are currently assigned to this advisor.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_divider();
+    ui_card_linef("Total assigned students: %d", count);
+    ui_card_end();
 }
 
 void viewAdvisorWorkload()
 {
-    printf("\n--- View Advisor Workload ---\n");
-
     if (advisorHead == NULL)
     {
-        printf("\n[ERROR] No advisors available!\n");
+        printError("No advisors available!");
         return;
     }
 
@@ -1232,7 +1217,10 @@ void viewAdvisorWorkload()
     int totalAdvisors = 0;
     int totalAssignedStudents = 0;
 
-    printf("\n========== ADVISOR WORKLOAD ==========\n");
+    ui_card_begin("Advisor Workload");
+    ui_card_linef("%s%-12s %-32s %-18s%s",
+                  ui_c(C_BOLD), "Advisor ID", "Name", "Assigned Students", ui_c(C_RESET));
+    ui_card_divider();
 
     while (advisorTemp != NULL)
     {
@@ -1242,80 +1230,67 @@ void viewAdvisorWorkload()
         while (studentTemp != NULL)
         {
             if (!strcmp(studentTemp->advisorID, advisorTemp->advisorID))
-            {
                 studentCount++;
-            }
-
             studentTemp = studentTemp->nxt;
         }
 
-        printf("\nAdvisor ID: %s\n", advisorTemp->advisorID);
-        printf("Advisor Name: %s\n", advisorTemp->name);
-        printf("Assigned Students: %d\n", studentCount);
-        printf("-------------------------------------\n");
+        ui_card_linef("%-12s %-32.32s %d",
+                      advisorTemp->advisorID, advisorTemp->name, studentCount);
 
         totalAdvisors++;
         totalAssignedStudents += studentCount;
-
         advisorTemp = advisorTemp->nxt;
     }
-
-    // int totalStudents = 0;
-    // Student *studentTemp = head;
-    // while (studentTemp != NULL)
-    // {
-    //     totalStudents++;
-    //     studentTemp = studentTemp->nxt;
-    // }
 
     int totalUnassignedStudents = 0;
     Student *studentTemp = studentHead;
     while (studentTemp != NULL)
     {
         if (studentTemp->advisorID[0] == '\0')
-        {
             totalUnassignedStudents++;
-        }
         studentTemp = studentTemp->nxt;
     }
 
-    printf("\n========== WORKLOAD SUMMARY ==========\n");
-    printf("Total Advisors: %d\n", totalAdvisors);
-    printf("Total Assigned Students: %d\n", totalAssignedStudents);
-    printf("Total Unassigned Students: %d\n", totalUnassignedStudents);
+    ui_card_divider();
+    ui_card_linef("Advisors: %d   Assigned: %d   Unassigned: %d",
+                  totalAdvisors, totalAssignedStudents, totalUnassignedStudents);
+    ui_card_end();
 }
 
 void viewUnassignedStudents()
 {
-    printf("\n--- View All Unassigned Students ---\n");
-
     if (studentHead == NULL)
     {
-        printf("\n[ERROR] No students available!\n");
+        printError("No students available!");
         return;
     }
 
     Student *studentTemp = studentHead;
     int count = 0;
 
-    printf("\n========== UNASSIGNED STUDENTS ==========\n");
+    ui_card_begin("Unassigned Students");
+    ui_card_linef("%s%-12s %-26s %-6s %-8s %-4s%s",
+                  ui_c(C_BOLD), "Student ID", "Name", "Batch", "Section", "Sem", ui_c(C_RESET));
+    ui_card_divider();
 
     while (studentTemp != NULL)
     {
         if (studentTemp->advisorID[0] == '\0')
         {
+            ui_card_linef("%-12s %-26.26s %-6d %-8s %-4d",
+                          studentTemp->studentID, studentTemp->name,
+                          studentTemp->batch,
+                          studentTemp->section[0] == '\0' ? "-" : studentTemp->section,
+                          studentTemp->currentSemester);
             count++;
-
-            printf("\n--- Student %d ---\n", count);
-            displayStudentDetails(studentTemp);
         }
         studentTemp = studentTemp->nxt;
     }
     if (count == 0)
-    {
-        printf("\nAll students have assigned advisors!\n");
-    }
-    printf("\nTotal unassigned students: %d\n", count);
+        ui_card_linef("%sAll students have assigned advisors!%s", ui_c(C_GREEN), ui_c(C_RESET));
+    ui_card_divider();
+    ui_card_linef("Total unassigned students: %d", count);
+    ui_card_end();
 }
 
 
@@ -1326,81 +1301,99 @@ void advisorPanel(char advisorID[])
 
     while (1)
     {
-        printf("\n========== ADVISOR DASHBOARD ==========\n");
-        printf("1. View My Profile\n");
-        printf("2. View My Assigned Students\n");
-        printf("3. Search Assigned Student\n");
-        printf("\n---------- REGISTRATION MANAGEMENT ----------\n");
-        printf("4. View Student Registration\n");
-        printf("5. Manage Registration Requests\n");
-        printf("6. Manage Registration\n");
-        printf("\n---------- SECTION MANAGEMENT ----------\n");
-        printf("7. Manage Section Requests\n");
-        printf("\n8. View Reports\n");
-        printf("\n0. Logout\n");
- 
-        choice = readInt("\nEnter your choice: ");
+        Advisor *adv = findAdvisorByID(advisorID);
+        int assignedCount = 0;
+        int pendingReg = 0;
+        int pendingSec = 0;
+        for (Student *st = studentHead; st != NULL; st = st->nxt)
+        {
+            if (strcmp(st->advisorID, advisorID) == 0)
+                assignedCount++;
+        }
+        for (RegistrationRequest *rr = registrationRequestHead; rr != NULL; rr = rr->nxt)
+        {
+            if (strcmp(rr->status, "PENDING") == 0 || strcmp(rr->status, "SUGGESTED") == 0)
+            {
+                Student *st = findStudentByID(rr->studentID);
+                if (st && strcmp(st->advisorID, advisorID) == 0)
+                    pendingReg++;
+            }
+        }
+        for (SectionRequest *sr = sectionRequestHead; sr != NULL; sr = sr->nxt)
+        {
+            if (strcmp(sr->status, "PENDING") == 0 || strcmp(sr->status, "ALT_OFFERED") == 0)
+            {
+                Student *st = findStudentByID(sr->studentID);
+                if (st && strcmp(st->advisorID, advisorID) == 0)
+                    pendingSec++;
+            }
+        }
+
+        char right_top[80], right_bottom[64];
+        snprintf(right_top, sizeof(right_top), "%s | %s",
+                 advisorID, adv ? adv->name : "Advisor");
+        snprintf(right_bottom, sizeof(right_bottom), "Assigned Students: %d", assignedCount);
+
+        ui_clear();
+        ui_banner("ADVISOR PORTAL", "Main > Advisor Dashboard", right_top, right_bottom);
+
+        static const MenuItem advisor_items[] = {
+            {1, "View My Profile", NULL},
+            {2, "View My Assigned Students", NULL},
+            {3, "Search Assigned Student", NULL},
+            {4, "View Student Registration", NULL},
+            {5, "Manage Registration Requests", NULL},
+            {6, "Manage Registration (Override)", NULL},
+            {7, "Manage Section Requests", NULL},
+            {8, "View Reports", NULL},
+            {0, "Logout", NULL},
+        };
+
+        if (pendingReg > 0 || pendingSec > 0)
+            ui_info("Pending queue: %d Registration Request(s), %d Section Request(s)", pendingReg, pendingSec);
+
+        choice = ui_menu_single("Advisor Actions", advisor_items, 9);
 
         switch (choice)
         {
         case 1:
-            printf("\n--- My Profile ---\n");
-
-            Advisor *advisorTemp = advisorHead;
-            while (advisorTemp != NULL)
-            {
-                if (!strcmp(advisorID, advisorTemp->advisorID))
-                {
-                    displayAdvisorDetails(advisorTemp);
-                    break;
-                }
-                advisorTemp = advisorTemp->nxt;
-            }
-
-            if (advisorTemp == NULL)
-            {
-                printf("\n[ERROR] Advisor record not found!\n");
-            }
+        {
+            Advisor *advisorTemp = findAdvisorByID(advisorID);
+            if (advisorTemp != NULL)
+                displayAdvisorDetails(advisorTemp);
+            else
+                ui_error("Advisor record not found!");
+            ui_pause();
             break;
+        }
 
         case 2:
             viewMyAssignedStudents(advisorID);
+            ui_pause();
             break;
 
         case 3:
         {
             char searchID[21];
-            printf("\n--- Search Assigned Student ---\n");
-            printf("Enter Student ID: ");
-            readToken("Enter ID: ", searchID, 20);
+            readToken("Enter Student ID: ", searchID, 20);
 
-            Student *studentTemp = studentHead;
-            int found = 0;
-            while (studentTemp != NULL)
+            Student *studentTemp = findStudentByID(searchID);
+            if (studentTemp != NULL && !strcmp(studentTemp->advisorID, advisorID))
             {
-                if (!strcmp(studentTemp->studentID, searchID) && !strcmp(studentTemp->advisorID, advisorID))
-                {
-                    found = 1;
-                    break;
-                }
-
-                studentTemp = studentTemp->nxt;
-            }
-
-            if (found)
-            {
-                printf("\n[SUCCESS] Student found!\n");
+                ui_success("Student found!");
                 displayStudentDetails(studentTemp);
             }
             else
             {
-                printf("\n[ERROR] Student not found in your assigned student list!\n");
+                ui_error("Student not found in your assigned student list!");
             }
+            ui_pause();
             break;
         }
 
         case 4:
             viewStudentRegistrationForAdvisor(advisorID);
+            ui_pause();
             break;
 
         case 5:
@@ -1420,49 +1413,50 @@ void advisorPanel(char advisorID[])
             break;
 
         case 0:
-            printf("\nLogging out...\n");
+            ui_success("Logging out from Advisor Portal...");
             return;
 
         default:
-            printf("\nInvalid choice! Try again.\n");
+            ui_error("Invalid choice! Try again.");
+            ui_pause();
         }
     }
 }
 
 void viewMyAssignedStudents(char advisorID[])
 {
-    Advisor *advisorTemp = advisorHead;
-    while (advisorTemp != NULL)
-    {
-        if (!strcmp(advisorTemp->advisorID, advisorID))
-            break;
-
-        advisorTemp = advisorTemp->nxt;
-    }
+    Advisor *advisorTemp = findAdvisorByID(advisorID);
     if (advisorTemp == NULL)
     {
-        printf("\n[ERROR] Advisor not found!\n");
+        printError("Advisor not found!");
         return;
     }
 
-    printf("\n--- My Assigned Students ---\n");
-    displayAdvisorDetails(advisorTemp);
-
     Student *studentTemp = studentHead;
     int count = 0;
+    ui_card_begin("My Assigned Students");
+    ui_card_linef("%s%-12s %-24s %-6s %-8s %-4s %-10s%s",
+                  ui_c(C_BOLD), "Student ID", "Name", "Batch", "Section", "Sem", "Fee", ui_c(C_RESET));
+    ui_card_divider();
     while (studentTemp != NULL)
     {
         if (!strcmp(studentTemp->advisorID, advisorID))
         {
-            displayStudentDetails(studentTemp);
+            ui_card_linef("%-12s %-24.24s %-6d %-8s %-4d %s",
+                          studentTemp->studentID, studentTemp->name,
+                          studentTemp->batch,
+                          studentTemp->section[0] == '\0' ? "-" : studentTemp->section,
+                          studentTemp->currentSemester,
+                          ui_status_badge(studentTemp->feeCleared ? "CLEARED" : "NOT CLEARED"));
             count++;
         }
         studentTemp = studentTemp->nxt;
     }
     if (count == 0)
-        printf("\nNo students are currently assigned to you.\n");
-    else
-        printf("\nTotal Assigned Students: %d\n", count);
+        ui_card_linef("%sNo students are currently assigned to you.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_divider();
+    ui_card_linef("Total Assigned Students: %d", count);
+    ui_card_end();
 }
 
 
@@ -1470,201 +1464,214 @@ void viewMyAssignedStudents(char advisorID[])
 // STUDENT FUNCTION
 void studentPanel(char studentID[])
 {
-    Student *temp = studentHead;
-    while (temp != NULL)
-    {
-        if (!strcmp(studentID, temp->studentID))
-        {
-            break;
-        }
-
-        temp = temp->nxt;
-    }
+    Student *temp = findStudentByID(studentID);
     if (temp == NULL)
     {
-        printf("\n[ERROR] Student record not found!\n");
+        ui_error("Student record not found!");
+        ui_pause();
         return;
-    }
-
-    if (!temp->feeCleared)
-    {
-        printf("\n[INFO] Your registration fee is NOT cleared for semester %d.\n", temp->currentSemester);
-        printf("       Please clear your fee with the admin before submitting registration requests.\n");
     }
 
     int choice;
     while (1)
     {
-        printf("\n========== STUDENT PANEL ==========\n");
+        temp = findStudentByID(studentID);
+        if (temp == NULL)
+            return;
 
-        printf("\n1. View My Profile\n");
-        printf("2. View My Advisor\n");
-        printf("3. View Batch & Section Information\n");
+        char sub[128], rtop[80], rbot[40];
+        snprintf(sub, sizeof(sub), "Batch %d | Sec %s | Sem %d | Advisor: %s",
+                 temp->batch,
+                 temp->section[0] == '\0' ? "-" : temp->section,
+                 temp->currentSemester,
+                 temp->advisorID[0] == '\0' ? "-" : temp->advisorID);
+        snprintf(rtop, sizeof(rtop), "%s | %s", temp->studentID, temp->name);
+        snprintf(rbot, sizeof(rbot), "Fee: %s", temp->feeCleared ? "CLEARED" : "NOT CLEARED");
 
-        printf("\n---------- SECTION ALLOCATION ----------\n");
-        printf("4. View Available Sections\n");
-        printf("5. Submit Section Preferences\n");
-        printf("6. View Section Request Status\n");
-        printf("7. Respond to Alternative Section\n");
-        printf("8. Request Section Change\n");
-        printf("9. View Section Change Status\n");
+        float committedCredits = countRegisteredCredits(studentID) + countPendingCredits(studentID);
 
-        printf("\n---------- COURSE REGISTRATION ----------\n");
-        printf("10. View Available Courses (My Semester)\n");
-        printf("11. Search Course\n");
-        printf("12. View Course Details\n");
-        printf("13. Submit Registration Request\n");
-        printf("14. Drop Course\n");
-        printf("15. View Registered Courses\n");
-        printf("16. View Total Credits\n");
-        printf("17. View Waiting List Status\n");
-        printf("18. View Registration History\n");
-        printf("19. View Course Prerequisites\n");
-        printf("20. View Registration Request Status\n");
-        printf("21. Respond to Advisor Suggestion\n");
-        printf("22. View Academic Report (Grades, SGPA, CGPA)\n");
-        printf("23. View My Fee / Payment Status\n");
+        ui_clear();
+        ui_banner("STUDENT PORTAL", sub, rtop, rbot);
+        ui_print_meter_line("Credits: ", committedCredits, 18.0f, 18, "cr",
+                            !temp->feeCleared ? "Fee not cleared yet" : NULL);
+        putchar('\n');
 
-        printf("\n0. Logout\n");
+        static const MenuItem student_left[] = {
+            {1, "My Profile", NULL},
+            {2, "My Advisor", NULL},
+            {3, "Batch & Section Info", NULL},
+            {4, "Available Sections", NULL},
+            {5, "Submit Section Preference", NULL},
+            {6, "Section Request Status", NULL},
+            {7, "Respond to Alt. Section", NULL},
+            {8, "Request Section Change", NULL},
+            {9, "Section Change Status", NULL},
+            {10, "Available Courses (My Sem)", NULL},
+            {11, "Search Course", NULL},
+            {12, "View Course Details", NULL},
+        };
+        static const MenuItem student_right[] = {
+            {13, "Submit Registration Request", NULL},
+            {14, "Drop Course", NULL},
+            {15, "My Registered Courses", NULL},
+            {16, "Credit Summary & Meter", NULL},
+            {17, "Waiting List Status", NULL},
+            {18, "Registration History", NULL},
+            {19, "Course Prerequisites", NULL},
+            {20, "Registration Request Status", NULL},
+            {21, "Respond to Advisor Suggestion", NULL},
+            {22, "Academic Report (SGPA/CGPA)", NULL},
+            {23, "Fee & Payment Status", NULL},
+            {0, "Logout", NULL},
+        };
 
-        choice = readInt("\nEnter your choice: ");
+        choice = ui_menu_grid("Profile & Sections", student_left, 12, 9,
+                              "Courses & Registration", student_right, 12, 9);
 
         switch (choice)
         {
         case 1:
-            printf("\n--- My Profile ---\n");
             displayStudentDetails(temp);
+            ui_pause();
             break;
 
         case 2:
             if (temp->advisorID[0] == '\0')
             {
-                printf("\n[INFO] You do not have an assigned advisor yet.\n");
+                ui_info("You do not have an assigned advisor yet.");
             }
             else
             {
-                Advisor *advisorTemp = advisorHead;
-                while (advisorTemp != NULL)
-                {
-                    if (!strcmp(advisorTemp->advisorID, temp->advisorID))
-                    {
-                        printf("\n--- My Advisor ---\n");
-                        displayAdvisorDetails(advisorTemp);
-                        break;
-                    }
-                    advisorTemp = advisorTemp->nxt;
-                }
-                if (advisorTemp == NULL)
-                {
-                    printf("\n[ERROR] Your assigned advisor record was not found!\n");
-                }
+                Advisor *advisorTemp = findAdvisorByID(temp->advisorID);
+                if (advisorTemp != NULL)
+                    displayAdvisorDetails(advisorTemp);
+                else
+                    ui_error("Your assigned advisor record was not found!");
             }
+            ui_pause();
             break;
 
         case 3:
-            printf("\n--- My Batch & Section Information ---\n");
-            printf("Batch: %d\n", temp->batch);
-            printf("Current Semester: %d\n", temp->currentSemester);
-
-            if (temp->section[0] == '\0')
+            ui_card_begin("Batch & Section Information");
             {
-                printf("Section: Not allocated yet\n");
+                char buf[32];
+                snprintf(buf, sizeof(buf), "%d", temp->batch);
+                ui_card_kv("Batch", buf);
+                snprintf(buf, sizeof(buf), "%d", temp->currentSemester);
+                ui_card_kv("Current Semester", buf);
+                ui_card_kv("Section", temp->section[0] == '\0' ? "Not allocated yet" : temp->section);
             }
-            else
-            {
-                printf("Section: %s\n", temp->section);
-            }
+            ui_card_end();
+            ui_pause();
             break;
 
         case 4:
             viewAvailableSectionsForStudent(studentID);
+            ui_pause();
             break;
 
         case 5:
             submitSectionPreferences(studentID);
-            temp = findStudentByID(studentID);
+            ui_pause();
             break;
 
         case 6:
             viewSectionRequestStatus(studentID);
+            ui_pause();
             break;
 
         case 7:
             respondToAlternativeSection(studentID);
-            temp = findStudentByID(studentID);
+            ui_pause();
             break;
 
         case 8:
             requestSectionChange(studentID);
-            temp = findStudentByID(studentID);
+            ui_pause();
             break;
 
         case 9:
             viewSectionChangeStatus(studentID);
+            ui_pause();
             break;
 
         case 10:
             viewAvailableCoursesForSemester(studentID);
+            ui_pause();
             break;
 
         case 11:
             searchCourse();
+            ui_pause();
             break;
 
         case 12:
             viewCourseDetails();
+            ui_pause();
             break;
 
         case 13:
             submitRegistrationRequest(studentID);
+            ui_pause();
             break;
 
         case 14:
             dropCourseForStudent(studentID);
+            ui_pause();
             break;
 
         case 15:
             viewRegisteredCoursesForStudent(studentID);
+            ui_pause();
             break;
 
         case 16:
             viewTotalCreditsForStudent(studentID);
+            ui_pause();
             break;
 
         case 17:
             viewWaitingListStatusForStudent(studentID);
+            ui_pause();
             break;
 
         case 18:
             viewRegistrationHistoryForStudent(studentID);
+            ui_pause();
             break;
 
         case 19:
             viewCoursePrerequisites();
+            ui_pause();
             break;
 
         case 20:
             viewRegistrationRequestStatus(studentID);
+            ui_pause();
             break;
 
         case 21:
             respondToAdvisorSuggestion(studentID);
+            ui_pause();
             break;
 
         case 22:
             viewStudentAcademicReport(studentID);
+            ui_pause();
             break;
 
         case 23:
             viewPaymentHistory(studentID);
+            ui_pause();
             break;
 
         case 0:
-            printf("\nLogging out from Student Panel...\n");
+            ui_success("Logging out from Student Panel...");
             return;
 
         default:
-            printf("\n[ERROR] Invalid choice! Please try again.\n");
+            ui_error("Invalid choice! Please try again.");
+            ui_pause();
         }
     }
 }
@@ -1699,80 +1706,83 @@ int studentHasAdvisor(const char *studentID)
 // COMMON FUNCTIONS (Admin & Advisor)
 void viewAllStudents()
 {
-    printf("\n--- View All Students ---\n");
-
     if (studentHead == NULL)
     {
-        printf("No students found in the system.\n");
+        printInfo("No students found in the system.");
         return;
     }
 
     int count = 0;
     Student *temp = studentHead;
+    ui_card_begin("All Students");
+    ui_card_linef("%s%-11s %-20s %-5s %-7s %-3s %-9s %-11s%s",
+                  ui_c(C_BOLD), "ID", "Name", "Batch", "Section", "Sem", "Advisor", "Fee", ui_c(C_RESET));
+    ui_card_divider();
     while (temp != NULL)
     {
-        printf("\n--- Student %d ---\n", count + 1);
-        displayStudentDetails(temp);
+        ui_card_linef("%-11s %-20.20s %-5d %-7s %-3d %-9s %s",
+                      temp->studentID, temp->name, temp->batch,
+                      temp->section[0] == '\0' ? "-" : temp->section,
+                      temp->currentSemester,
+                      temp->advisorID[0] == '\0' ? "-" : temp->advisorID,
+                      ui_status_badge(temp->feeCleared ? "CLEARED" : "NOT CLEARED"));
         temp = temp->nxt;
         count++;
     }
-    printf("\nTotal students in the system: %d\n", count);
+    ui_card_divider();
+    ui_card_linef("Total students in the system: %d", count);
+    ui_card_end();
 }
 
 void searchStudent()
 {
-    printf("\n--- Search Student ---\n");
-
     if (studentHead == NULL)
     {
-        printf("\nNo students available to search!\n");
+        printInfo("No students available to search.");
         return;
     }
 
     char searchID[21];
-    printf("Enter Student ID: ");
-    readToken("Enter ID: ", searchID, 20);
+    readToken("Enter Student ID: ", searchID, 20);
 
-    Student *temp = studentHead;
-    while (temp != NULL)
+    Student *temp = findStudentByID(searchID);
+    if (temp != NULL)
     {
-        if (!strcmp(temp->studentID, searchID))
-        {
-            printf("\n[SUCCESS] Student found!\n");
-            printf("\n========== Student Details ==========\n");
-            displayStudentDetails(temp);
-            return;
-        }
-        temp = temp->nxt;
+        printSuccess("Student found!");
+        displayStudentDetails(temp);
+        return;
     }
-    printf("\n[ERROR] No student found with ID: %s\n", searchID);
+    ui_error("No student found with ID: %s", searchID);
 }
 
 
 // COMMON FUNCTIONS (Admin, Advisor & Student)
 void displayStudentDetails(Student *student)
 {
-    printf("Student ID: %s\n", student->studentID);
-    printf("Name: %s\n", student->name);
-    printf("Batch: %d\n", student->batch);
-    printf("Section: %s\n", student->section);
-    printf("Current Semester: %d\n", student->currentSemester);
-    printf("Email: %s\n", student->email);
-    printf("Phone: %s\n", student->phone);
-    printf("Advisor ID: %s\n", student->advisorID);
-    printf("Fee Cleared: %s\n", student->feeCleared ? "Yes" : "No");
-
-    printf("=====================================\n");
+    char buf[64];
+    ui_card_begin("Student Profile");
+    ui_card_kv("Student ID", student->studentID);
+    ui_card_kv("Name", student->name);
+    snprintf(buf, sizeof(buf), "%d", student->batch);
+    ui_card_kv("Batch", buf);
+    ui_card_kv("Section", student->section[0] == '\0' ? "-" : student->section);
+    snprintf(buf, sizeof(buf), "%d", student->currentSemester);
+    ui_card_kv("Current Semester", buf);
+    ui_card_kv("Email", student->email);
+    ui_card_kv("Phone", student->phone);
+    ui_card_kv("Advisor ID", student->advisorID[0] == '\0' ? "-" : student->advisorID);
+    ui_card_kv_badge("Fee Status", student->feeCleared ? "CLEARED" : "NOT CLEARED");
+    ui_card_end();
 }
 
 void displayAdvisorDetails(Advisor *advisor)
 {
-    printf("Advisor ID: %s\n", advisor->advisorID);
-    printf("Name: %s\n", advisor->name);
-    printf("Email: %s\n", advisor->email);
-    printf("Phone: %s\n", advisor->phone);
-
-    printf("=====================================\n");
+    ui_card_begin("Advisor Profile");
+    ui_card_kv("Advisor ID", advisor->advisorID);
+    ui_card_kv("Name", advisor->name);
+    ui_card_kv("Email", advisor->email);
+    ui_card_kv("Phone", advisor->phone);
+    ui_card_end();
 }
 
 
@@ -1781,17 +1791,14 @@ void displayAdvisorDetails(Advisor *advisor)
 void freeAdmins()
 {
     list_free_all((void **)&adminHead, free, offsetof(Admin, nxt));
-    printf("\n[SUCCESS] Admin memory released successfully!\n");
 }
 
 void freeStudents()
 {
     list_free_all((void **)&studentHead, free, offsetof(Student, nxt));
-    printf("\n[SUCCESS] Student memory released successfully!\n");
 }
 
 void freeAdvisors()
 {
     list_free_all((void **)&advisorHead, free, offsetof(Advisor, nxt));
-    printf("\n[SUCCESS] Advisor memory released successfully!\n");
 }

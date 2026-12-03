@@ -4,6 +4,7 @@
 #include "../include/grades.h"
 #include "../include/list.h"
 #include "../include/utils.h"
+#include "../include/ui.h"
 
 Course *courseHead = NULL;
 Prerequisite *prereqHead = NULL;
@@ -95,7 +96,7 @@ void saveCourses()
 {
     FILE *fp = fopen("data/courses.txt", "w");
     Course *t = courseHead;
-    if (!fp) { printf("\n[ERROR] Unable to save courses.\n"); return; }
+    if (!fp) { printError("Unable to save courses."); return; }
     while (t) { fprintf(fp, "%s|%s|%.1f|%d\n", t->code, t->name, t->credits, t->semester); t = t->nxt; }
     fclose(fp);
 }
@@ -119,7 +120,7 @@ void savePrerequisites()
 {
     FILE *fp = fopen("data/prerequisites.txt", "w");
     Prerequisite *t = prereqHead;
-    if (!fp) { printf("\n[ERROR] Unable to save prerequisites.\n"); return; }
+    if (!fp) { printError("Unable to save prerequisites."); return; }
     while (t) { fprintf(fp, "%s|%s\n", t->courseCode, t->prereqCode); t = t->nxt; }
     fclose(fp);
 }
@@ -147,9 +148,21 @@ void addCourse()
 void listCourses()
 {
     Course *t = courseHead;
-    if (!t) { printf("\nNo courses found.\n"); return; }
-    printf("\n%-10s %-35s %-8s %-8s\n", "Code", "Name", "Credit", "Sem");
-    while (t) { printf("%-10s %-35.35s %-8.1f %-8d\n", t->code, t->name, t->credits, t->semester); t = t->nxt; }
+    int count = 0;
+    if (!t) { printInfo("No courses found."); return; }
+    ui_card_begin("Course Catalog");
+    ui_card_linef("%s%-10s %-44s %-8s %-8s%s",
+                  ui_c(C_BOLD), "Code", "Course Name", "Credits", "Semester", ui_c(C_RESET));
+    ui_card_divider();
+    while (t)
+    {
+        ui_card_linef("%-10s %-44.44s %-8.1f %-8d", t->code, t->name, t->credits, t->semester);
+        count++;
+        t = t->nxt;
+    }
+    ui_card_divider();
+    ui_card_linef("Total courses: %d", count);
+    ui_card_end();
 }
 
 void deleteCourse()
@@ -206,36 +219,64 @@ void addPrereq()
 void listPrereqs()
 {
     Prerequisite *p = prereqHead;
+    int count = 0;
     if (p == NULL) { printInfo("No prerequisites found."); return; }
-    printf("\n%-12s %-12s\n", "Course", "Requires");
-    while (p != NULL) { printf("%-12s %-12s\n", p->courseCode, p->prereqCode); p = p->nxt; }
+    ui_card_begin("Course Prerequisites");
+    ui_card_linef("%s%-14s %-14s%s", ui_c(C_BOLD), "Course", "Requires", ui_c(C_RESET));
+    ui_card_divider();
+    while (p != NULL)
+    {
+        ui_card_linef("%-14s %-14s", p->courseCode, p->prereqCode);
+        count++;
+        p = p->nxt;
+    }
+    ui_card_divider();
+    ui_card_linef("Total prerequisite rules: %d", count);
+    ui_card_end();
 }
 
 void manageCourses()
 {
     int c;
+    static const MenuItem course_items[] = {
+        {1, "Add Course", NULL},
+        {2, "View All Courses", NULL},
+        {3, "Delete Course", NULL},
+        {4, "Add Prerequisite", NULL},
+        {5, "View All Prerequisites", NULL},
+        {0, "Back", NULL},
+    };
     while (1)
     {
-        printf("\n--- Manage Courses ---\n1. Add Course\n2. View Courses\n3. Delete Course\n4. Add Prerequisite\n5. View Prerequisites\n0. Back\n");
-        c = readInt("Choice: ");
-        if (c == 1) addCourse();
-        else if (c == 2) listCourses();
-        else if (c == 3) deleteCourse();
-        else if (c == 4) addPrereq();
-        else if (c == 5) listPrereqs();
+        ui_clear();
+        ui_banner("MANAGE COURSES", "Admin > Courses & Prerequisites", "Semesters 1-12", "");
+        c = ui_menu_single("Course Operations", course_items, 6);
+        if (c == 1) { addCourse(); ui_pause(); }
+        else if (c == 2) { listCourses(); ui_pause(); }
+        else if (c == 3) { deleteCourse(); ui_pause(); }
+        else if (c == 4) { addPrereq(); ui_pause(); }
+        else if (c == 5) { listPrereqs(); ui_pause(); }
         else if (c == 0) return;
-        else printError("Invalid choice.");
+        else { printError("Invalid choice."); ui_pause(); }
     }
 }
 
 void searchCourse()
 {
     char code[21];
+    char buf[32];
     Course *c;
     readToken("Enter Course Code: ", code, 20);
     c = findCourse(code);
     if (c == NULL) { printError("Course not found."); return; }
-    printf("\nCode: %s\nName: %s\nCredits: %.1f\nSemester: %d\n", c->code, c->name, c->credits, c->semester);
+    ui_card_begin("Course Details");
+    ui_card_kv("Course Code", c->code);
+    ui_card_kv("Course Name", c->name);
+    snprintf(buf, sizeof(buf), "%.1f", c->credits);
+    ui_card_kv("Credits", buf);
+    snprintf(buf, sizeof(buf), "Semester %d", c->semester);
+    ui_card_kv("Offered In", buf);
+    ui_card_end();
 }
 
 void viewCourseDetails()
@@ -250,14 +291,22 @@ void viewCoursePrerequisites()
     int found = 0;
     readToken("Enter Course Code: ", code, 20);
     if (findCourse(code) == NULL) { printError("Course not found."); return; }
-    printf("\nPrerequisites for %s:\n", code);
+    ui_card_begin("Course Prerequisites");
+    ui_card_linef("%sPrerequisites for %s:%s", ui_c(C_BOLD), code, ui_c(C_RESET));
+    ui_card_divider();
     p = prereqHead;
     while (p != NULL)
     {
-        if (strcmp(p->courseCode, code) == 0) { printf("- %s\n", p->prereqCode); found = 1; }
+        if (strcmp(p->courseCode, code) == 0)
+        {
+            Course *pc = findCourse(p->prereqCode);
+            ui_card_linef("  > %-10s %s", p->prereqCode, pc ? pc->name : "");
+            found = 1;
+        }
         p = p->nxt;
     }
-    if (!found) printInfo("None.");
+    if (!found) ui_card_linef("%sNone required.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    ui_card_end();
 }
 
 void viewAvailableCoursesForSemester(const char *studentID)
@@ -265,21 +314,32 @@ void viewAvailableCoursesForSemester(const char *studentID)
     Student *s = findStudentByID(studentID);
     Course *c;
     int count = 0;
+    char title[64];
     if (s == NULL) { printError("Student not found."); return; }
-    printf("\n--- Courses Offered in Semester %d ---\n", s->currentSemester);
-    printf("%-10s %-35s %-7s %-12s\n", "Code", "Title", "Credit", "Prereq Met");
+    snprintf(title, sizeof(title), "Available Courses - Semester %d", s->currentSemester);
+    ui_card_begin(title);
+    ui_card_linef("%s%-10s %-40s %-8s %-12s%s",
+                  ui_c(C_BOLD), "Code", "Title", "Credits", "Prereq Met", ui_c(C_RESET));
+    ui_card_divider();
     c = courseHead;
     while (c != NULL)
     {
         if (c->semester == s->currentSemester)
         {
             int ok = hasPrerequisitesSatisfied(studentID, c->code);
-            printf("%-10s %-35.35s %-7.1f %-12s\n",
-                   c->code, c->name, c->credits, ok ? "Yes" : "No");
+            ui_card_linef("%-10s %-40.40s %-8.1f %s",
+                          c->code, c->name, c->credits,
+                          ui_status_badge(ok ? "YES" : "NO"));
             count++;
         }
         c = c->nxt;
     }
-    if (count == 0) printInfo("No courses offered in your current semester.");
-    else printf("Total courses: %d\n", count);
+    if (count == 0)
+        ui_card_linef("%sNo courses offered in your current semester.%s", ui_c(C_GRAY), ui_c(C_RESET));
+    else
+    {
+        ui_card_divider();
+        ui_card_linef("Total courses available: %d", count);
+    }
+    ui_card_end();
 }
