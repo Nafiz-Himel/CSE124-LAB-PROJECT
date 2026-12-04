@@ -12,6 +12,7 @@ This file documents the complete codebase in [`student-course-registration-syste
 - [Roles and features](#roles-and-features)
 - [Business rules](#business-rules)
 - [Data structures](#data-structures)
+- [System Design](#system-design)
 - [Data files](#data-files)
 - [Demo accounts](#demo-accounts)
 - [Reports and exports](#reports-and-exports)
@@ -37,6 +38,7 @@ student-course-registration-system/
 ├── data/                      # TXT persistence layer (the "database")
 ├── docs/
 │   ├── project-proposal.pdf
+│   ├── system-design.pdf      # 5-page A4 landscape design diagrams
 │   └── SMOKE_TEST.md          # Manual end-to-end checklist
 ├── include/                   # Headers and shared type definitions
 │   ├── course.h               # Course and Prerequisite types/API
@@ -193,6 +195,57 @@ Advisor actions are scoped: requests belonging to students assigned to another a
 - No hash table, BST, or directed graph is used.
 
 Shared linked-list utilities live in `src/list.c`; entity-specific operations live in their respective modules.
+
+## System Design
+
+The system has a thin console presentation layer, a set of domain modules, shared list/input/UI services, and a plain-text persistence layer. All mutable state is loaded into memory at startup and written back to `data/*.txt` after each mutating operation.
+
+```mermaid
+flowchart TD
+    subgraph Portals["Role Portals"]
+        A["Administrator"]
+        B["Advisor"]
+        S["Student"]
+    end
+    subgraph Domain["Application / Domain Modules"]
+        R["registration.c"]
+        SC["section.c"]
+        PM["payment.c"]
+        GR["grades.c"]
+        CO["course.c"]
+        DB["dept_batch_section.c"]
+        RP["reports.c"]
+    end
+    subgraph Shared["Shared Services"]
+        LS["list.c"]
+        UT["utils.c"]
+        UI["ui.c"]
+        TY["types.h"]
+    end
+    subgraph Persist["Persistence"]
+        TXT[("data/*.txt")]
+        REP[("reports/*.txt")]
+    end
+    Portals --> Domain --> Shared --> Persist
+```
+
+Core entity relationships:
+
+```mermaid
+erDiagram
+    ADVISOR  ||--o{ STUDENT      : advises
+    BATCH    ||--o{ STUDENT      : groups
+    BATCH    ||--o{ SECTION      : contains
+    SECTION  |o--o{ STUDENT      : assigned
+    STUDENT  ||--o{ REGISTRATION : submits
+    COURSE   ||--o{ REGISTRATION : receives
+    STUDENT  ||--o{ GRADE        : earns
+    COURSE   ||--o{ GRADE        : graded_in
+    STUDENT  ||--o{ PAYMENT      : pays
+    COURSE   ||--o{ PREREQUISITE : requires
+```
+
+The full 5-page A4 landscape set (system architecture, module dependencies, role interaction, fee-gated registration/section flow, and data model) is in [`docs/system-design.pdf`](student-course-registration-system/docs/system-design.pdf).
 
 ## Data files
 
